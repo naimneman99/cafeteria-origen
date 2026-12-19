@@ -30,7 +30,7 @@ export async function listar(): Promise<Comentario[]> {
 /** Crea un comentario. */
 export async function crear(comentario: NuevoComentario): Promise<Comentario> {
   const autor = texto(comentario.autor, 'autor', 2, 40);
-  const mensaje = texto(comentario.texto, 'texto', 3, 280);
+  const mensaje = texto(comentario.texto, 'texto', 1, 500);
   const calificacion = entero(comentario.calificacion, 'calificacion', 1, 5);
   const { rows } = await db.query<Comentario>(
     `INSERT INTO comentarios (autor, texto, calificacion)
