@@ -25,6 +25,11 @@ CREATE TABLE IF NOT EXISTS productos (
     activo           BOOLEAN NOT NULL DEFAULT TRUE
 );
 
+CREATE TABLE IF NOT EXISTS mesas (
+    id     SERIAL PRIMARY KEY,
+    numero INTEGER NOT NULL UNIQUE
+);
+
 CREATE TABLE IF NOT EXISTS pedidos (
     id        SERIAL PRIMARY KEY,
     mesa      TEXT,
@@ -35,10 +40,10 @@ CREATE TABLE IF NOT EXISTS pedidos (
 );
 
 CREATE TABLE IF NOT EXISTS pedido_items (
-    id             SERIAL PRIMARY KEY,
-    pedido_id      INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
-    producto_id    INTEGER NOT NULL REFERENCES productos(id),
-    cantidad       INTEGER NOT NULL,
+    id              SERIAL PRIMARY KEY,
+    pedido_id       INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+    producto_id     INTEGER NOT NULL REFERENCES productos(id),
+    cantidad        INTEGER NOT NULL,
     precio_unitario NUMERIC(10, 2) NOT NULL DEFAULT 0
 );
 

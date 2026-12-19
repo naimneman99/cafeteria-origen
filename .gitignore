@@ -1,6 +1,13 @@
 node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
 npm-debug.log*
+*.log
 .env
+.env.*
+!.env.example
 uploads/*
 !uploads/.gitkeep
 .DS_Store
