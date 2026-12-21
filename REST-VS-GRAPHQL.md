@@ -43,6 +43,18 @@ El esquema de referencia de la consigna no tiene mutaciones para editar producto
 
 Es una pérdida funcional real del panel y la dejamos registrada acá.
 
+### F. Otras rutas REST del TP4 y su reemplazo
+
+Además de las del panel, `master` expone otras rutas de administración y reportes. Pasan a operaciones del esquema así:
+
+| Ruta REST (TP4) | Operación GraphQL | Nota |
+| --- | --- | --- |
+| `GET /api/admin/usuarios` | `usuarios` | Solo ADMIN. |
+| `PUT /api/admin/usuarios/:id` | `cambiarRol(usuarioId, rol)` | En REST también cambiaba usuario, nombre y contraseña; ahora solo el rol, y un admin no puede cambiar el suyo. |
+| `POST /api/admin/probar-conexion` | `probarConexion(host)` | Lista blanca de hosts, sin shell. |
+| `GET /api/reportes/ventas-por-variedad`, `/facturacion` y `/cantidad-vendida` | `reportePorOrigen(desde, hasta)` | Devuelve `unidades` y `facturado` por origen; el total y las unidades salen de sumar las filas. |
+| `GET /api/reportes/mas-vendido` y `/ticket-promedio` | — | Sin operación en el esquema de la consigna: es otra pérdida respecto del TP4. |
+
 ---
 
 ## 3. Medición de peticiones en DevTools (antes y después)
