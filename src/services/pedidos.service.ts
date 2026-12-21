@@ -169,7 +169,12 @@ export function normalizarEstadoGraphQL(estadoBd: string): string {
   }
 }
 
+const ESTADOS_BD = ['abierto', 'preparando', 'listo', 'entregado', 'cancelado'];
+
 export function esTransicionEstadoValida(actual: string, siguiente: string): boolean {
+  const conocido =
+    Object.prototype.hasOwnProperty.call(TRANSICIONES_PEDIDO_GRAPHQL, actual) || ESTADOS_BD.includes(actual);
+  if (!conocido) return false;
   const origen = normalizarEstadoGraphQL(actual);
   const permitidos = TRANSICIONES_PEDIDO_GRAPHQL[origen] || [];
   return permitidos.includes(siguiente);
