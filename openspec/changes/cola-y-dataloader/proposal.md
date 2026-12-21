@@ -1,15 +1,37 @@
-# Propuesta: Cola de Pedidos, Máquina de Estados y DataLoader sin N+1 (Funcionalidades 6 y 10)
+# Propuesta: Cola de la barra, transiciones de estado y DataLoader
 
-## Motivación
-Restringir la gestión de la cola de pedidos al personal autorizado garantizando transiciones de estado válidas y eliminando el problema N+1 al hidratar mesas, ítems y productos.
+## Why
 
-## Fragmento SDL involucrado
+La barista necesita ver los pedidos pendientes con sus ítems y mesa, y avanzarlos. Pedir 20 pedidos con sus productos no puede disparar una consulta SQL por ítem.
+
+## What Changes
+
+- Query `pedidos(mesaId, estado, limit)` reservada al personal.
+- Mutación `cambiarEstadoPedido` con la máquina de estados de la consigna.
+- DataLoader para productos, mesas, ítems y pedidos por mesa.
+
+## Capabilities
+
+### New Capabilities
+
+- `cola-barra`: consulta de pedidos por estado para el personal, cambios de estado válidos y resolución sin N+1.
+
+### Modified Capabilities
+
+Ninguna.
+
+## Contrato SDL
+
+Fragmento del esquema (`src/graphql/schema.graphql`) que agrega o usa este cambio:
+
 ```graphql
-Query.pedidos(mesaId: Int, estado: EstadoPedido, limit: Int): [Pedido!]! / Mutation.cambiarEstadoPedido(id: ID!, estado: EstadoPedido!): Pedido! / Mesa.pedidos
+enum EstadoPedido { PENDIENTE EN_PREPARACION LISTO ENTREGADO CANCELADO }
+
+type Query { pedidos(mesaId: Int, estado: EstadoPedido, limit: Int): [Pedido!]! }   # BARISTA, MOZO, ADMIN
+type Mutation { cambiarEstadoPedido(id: ID!, estado: EstadoPedido!): Pedido! }     # BARISTA, ADMIN
+type Mesa { id: ID!  numero: Int!  pedidos(estado: EstadoPedido, limit: Int): [Pedido!]! }
 ```
 
-## Códigos de error (`extensions.code`)
-- `UNAUTHENTICATED`
-- `FORBIDDEN`
-- `BAD_USER_INPUT`
-- `NOT_FOUND`
+## Impact
+
+- `src/graphql/resolvers/cola.resolver.ts`, `src/graphql/loaders.ts`, `src/services/pedidos.service.ts`.

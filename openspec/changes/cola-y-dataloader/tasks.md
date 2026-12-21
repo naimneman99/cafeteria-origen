@@ -1,5 +1,18 @@
-# Plan de Tareas (TDD): Cola de Pedidos, Máquina de Estados y DataLoader sin N+1 (Funcionalidades 6 y 10)
+# Tasks
 
-- [x] **Tarea 1 (CA-1):** implementar prueba en `tests/graphql-cola-dataloader.test.ts` y código mínimo para cumplir: *Dado Query.pedidos, cuando consulta un anónimo devuelve UNAUTHENTICATED, un CLIENTE recibe FORBIDDEN y un BARISTA obtiene la lista.*
-- [x] **Tarea 2 (CA-2):** implementar prueba en `tests/graphql-cola-dataloader.test.ts` y código mínimo para cumplir: *Dado un pedido PENDIENTE, cuando un BARISTA cambia su estado, solo acepta las transiciones válidas y rechaza saltos o cancelaciones tardías con BAD_USER_INPUT.*
-- [x] **Tarea 3 (CA-3):** implementar prueba en `tests/graphql-cola-dataloader.test.ts` y código mínimo para cumplir: *Dados 20 pedidos con sus mesas, ítems y productos, cuando se consultan en una operación, se ejecutan como máximo 4 consultas SQL gracias a DataLoader.*
+## 1. Tests en rojo (commit `test`)
+
+- [ ] 1.1 CA-1 → `tests/graphql-cola-dataloader.test.ts`: contextos anónimo, cliente y barista
+- [ ] 1.2 CA-2 → `tests/graphql-cola-dataloader.test.ts`: camino feliz, salto inválido y cancelación tardía por GraphQL (CANCELADO desde PENDIENTE se prueba solo en el unitario de 1.3)
+- [ ] 1.3 CA-4 → `tests/unit/transiciones.test.ts`: unitario de los 25 pares y de un estado desconocido
+- [ ] 1.4 CA-3 → `tests/graphql-cola-dataloader.test.ts`: cuenta las consultas de `db.query`
+
+## 2. Implementación (commit `feat`)
+
+- [ ] 2.1 Resolvers de cola con `exigirRol` en `cola.resolver.ts` — cubre CA-1, CA-2 (`tests/graphql-cola-dataloader.test.ts`); la regla «MOZO no puede cambiar estados» no tiene test propio
+- [ ] 2.2 Máquina de estados en `pedidos.service.ts`, que rechaza estados actuales desconocidos y mantiene como conocidos los valores de BD de REST — cubre CA-2, CA-4 (`tests/unit/transiciones.test.ts`; los valores de BD no tienen test propio)
+- [ ] 2.3 DataLoader en `loaders.ts` — cubre CA-3 (`tests/graphql-cola-dataloader.test.ts`)
+
+## 3. Cierre
+
+- [ ] 3.1 `npm run verificar` en verde y `npx openspec archive cola-y-dataloader --yes`

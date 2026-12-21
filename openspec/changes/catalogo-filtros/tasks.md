@@ -1,6 +1,17 @@
-# Plan de Tareas (TDD): Catálogo con Filtros Parametrizados y Precio del Dominio (Funcionalidades 2 y 3)
+# Tasks
 
-- [x] **Tarea 1 (CA-1):** implementar prueba en `tests/graphql-catalogo.test.ts` y código mínimo para cumplir: *Dado el catálogo inicial, cuando se consulta productos, devuelve los 20 productos y Espresso Mediano Colombia vale $7.360.*
-- [x] **Tarea 2 (CA-2):** implementar prueba en `tests/graphql-catalogo.test.ts` y código mínimo para cumplir: *Dado un FiltroProductos con tipo, origen, texto y precioMax, devuelve únicamente los productos que cumplen todas las condiciones.*
-- [x] **Tarea 3 (CA-3):** implementar prueba en `tests/graphql-catalogo.test.ts` y código mínimo para cumplir: *Dado un id inexistente en producto(id), devuelve null; y si el formato de id es inválido devuelve BAD_USER_INPUT.*
-- [x] **Tarea 4 (CA-4):** implementar prueba en `tests/graphql-catalogo.test.ts` y código mínimo para cumplir: *Dados payloads de inyección SQL en origen o texto, las consultas parametrizadas los tratan como texto literal sin error ni fuga.*
+## 1. Tests en rojo (commit `test`)
+
+- [ ] 1.1 CA-1 → `tests/graphql-catalogo.test.ts`: lista completa y precio de referencia
+- [ ] 1.2 CA-2 → `tests/graphql-catalogo.test.ts`: un caso con los cuatro filtros combinados (tipo, origen, texto y precioMax); cada filtro por separado no tiene test propio
+- [ ] 1.3 CA-3 → `tests/graphql-catalogo.test.ts`: null e id inválido
+- [ ] 1.4 CA-4 → `tests/graphql-catalogo.test.ts`: payloads `' OR 1=1 --` (origen) y `'; DROP TABLE productos; --` (texto); los límites de longitud no tienen test propio
+
+## 2. Implementación (commit `feat`)
+
+- [ ] 2.1 Resolvers `productos`/`producto` con Zod en `catalogo.resolver.ts` — cubre CA-1, CA-2, CA-3 (`tests/graphql-catalogo.test.ts`)
+- [ ] 2.2 Filtros parametrizados en `catalogo.service.ts` — cubre CA-2, CA-4 (`tests/graphql-catalogo.test.ts`)
+
+## 3. Cierre
+
+- [ ] 3.1 `npm run verificar` en verde y `npx openspec archive catalogo-filtros --yes`

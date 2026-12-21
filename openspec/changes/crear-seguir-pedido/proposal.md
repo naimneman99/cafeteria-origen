@@ -1,13 +1,38 @@
-# Propuesta: Creación y Seguimiento Público de Pedidos en GraphQL (Funcionalidades 4 y 5)
+# Propuesta: Crear y seguir pedidos
 
-## Motivación
-Permitir que un cliente cree pedidos validando rangos estrictos con Zod (1..20 ítems y cantidades 1..20) calculando el total con calcularPrecio() del dominio, y que pueda consultar el estado de su pedido por ID en una sola llamada.
+## Why
 
-## Fragmento SDL involucrado
+Mostrar un pedido en REST requería una llamada por el pedido, otra por cada producto y otra por la mesa. Con GraphQL el cliente crea el pedido y recibe en una sola respuesta los campos que necesita.
+
+## What Changes
+
+- Mutación `crearPedido(input)` con validación de 1 a 20 ítems y cantidades de 1 a 20.
+- Query pública `pedido(id)` y resolvers de campo `Pedido.items`, `Pedido.mesa`, `ItemPedido.producto`.
+
+## Capabilities
+
+### New Capabilities
+
+- `pedidos`: alta de pedidos con validación de ítems y seguimiento público por id.
+
+### Modified Capabilities
+
+Ninguna.
+
+## Contrato SDL
+
+Fragmento del esquema (`src/graphql/schema.graphql`) que agrega o usa este cambio:
+
 ```graphql
-input NuevoPedidoInput / Query.pedido(id: ID!): Pedido / Mutation.crearPedido(input: NuevoPedidoInput!): Pedido!
+input ItemPedidoInput { productoId: ID!  cantidad: Int! }
+input NuevoPedidoInput { mesaId: Int  items: [ItemPedidoInput!]! }
+
+type Query { pedido(id: ID!): Pedido }
+type Mutation { crearPedido(input: NuevoPedidoInput!): Pedido! }
+
+type Pedido { id: ID!  mesa: Mesa  estado: EstadoPedido!  items: [ItemPedido!]!  total: Int!  creadoEn: String! }
 ```
 
-## Códigos de error (`extensions.code`)
-- `BAD_USER_INPUT`
-- `NOT_FOUND`
+## Impact
+
+- `src/graphql/resolvers/pedidos.resolver.ts`, `src/services/pedidos.service.ts`.

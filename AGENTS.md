@@ -19,7 +19,7 @@ Toda funcionalidad y cada corrección de seguridad (fallas 25 a 32) respeta estr
 
 ## 3. Reglas de Seguridad Invariantes
 - **Inyección SQL:** todas las consultas en `src/services/` y `src/graphql/loaders.ts` usan parámetros posicionales (`$1, $2, ...`), nunca interpolación de cadenas.
-- **Errores tipados (`extensions.code`):** usar únicamente `BAD_USER_INPUT`, `NOT_FOUND`, `UNAUTHENTICATED`, `FORBIDDEN`, `TOO_MANY_REQUESTS` e `INTERNAL_SERVER_ERROR` con mensajes en español aptos para mostrar con `textContent`. `formatError` jamás expone stack traces, rutas internas ni errores crudos de SQL.
+- **Errores tipados (`extensions.code`):** usar únicamente `BAD_USER_INPUT`, `NOT_FOUND`, `UNAUTHENTICATED`, `FORBIDDEN`, `TOO_MANY_REQUESTS` e `INTERNAL_SERVER_ERROR`, más los códigos nativos de Apollo/Express `BAD_REQUEST` y `GRAPHQL_VALIDATION_FAILED`, que solo aparecen para peticiones o documentos mal formados (GET, JSON inválido, operación que no valida contra el esquema), con mensajes en español aptos para mostrar con `textContent`. `formatError` jamás expone stack traces, rutas internas ni errores crudos de SQL.
 - **Autorización por operación y por campo:** verificar sesión y rol tanto en queries/mutaciones raíz como en resolvers de campos sensibles (`Mesa.pedidos`), impidiendo también que un administrador modifique su propio rol (`cambiarRol`).
 - **Defensas GraphQL (fallas 25 a 32):** `csrfPrevention: true`, `introspection: false` y sugerencias desactivadas cuando `NODE_ENV=production`, límite de profundidad <= 6, límite de alias <= 5 y rate-limit contado por intento de login, límite de complejidad/costo y `limit` máximo en listas, batching <= 5 operaciones y límite de body JSON de `100kb` en `/graphql`.
 
