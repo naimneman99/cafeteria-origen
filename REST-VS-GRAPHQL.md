@@ -57,15 +57,23 @@ Además de las del panel, `master` expone otras rutas de administración y repor
 
 ---
 
-## 3. Medición de peticiones en DevTools (antes y después)
+## 3. Medición de peticiones (antes y después)
 
-**Cómo se mide:** DevTools → pestaña *Network* → filtro *Fetch/XHR* → *Preserve log* activado → recargar la pantalla y contar las peticiones hasta que termina de cargar. El TP4 se mide en `master` (REST) y el TP final en `develop`. Hacer captura de cada medición y guardarla en `docs/mediciones/` (por ejemplo `docs/mediciones/panel-rest.png`).
+**Cómo se mide:** con `docs/mediciones/medir-peticiones.mjs`, que abre cada pantalla en Chromium (Playwright) con un contexto limpio y cuenta las peticiones *Fetch/XHR*, lo mismo que muestra DevTools → *Network* con ese filtro. Por cada pantalla guarda una captura (`<pantalla>-<api>.png`) y la lista de peticiones con método, ruta, estado y operación GraphQL (`<pantalla>-<api>.json`). El TP4 se mide en `master` (REST) y el TP final en `develop` (GraphQL).
 
-| Pantalla | REST (TP4) | GraphQL (TP final) | Captura |
+```bash
+# con la app levantada y los usuarios sembrados
+BASE_URL=http://localhost:3000 API=rest ADMIN_USUARIO=admin ADMIN_CONTRASENA=... \
+  node docs/mediciones/medir-peticiones.mjs panel menu pedido
+```
+
+Medido el 2026-12-21, con una base PostgreSQL 16 vacía y la semilla de `inicializar.ts`. El panel GraphQL se midió sobre `develop` con los PRs #29, #30, #31 y #33 mergeados en local (el panel necesita el `login` de la 09 y las operaciones de la 10).
+
+| Pantalla | REST (TP4) | GraphQL (TP final) | Captura y detalle |
 | --- | --- | --- | --- |
-| Pantalla de pedidos del panel (`admin.html` después del login) | _medir_ (referencia: 11) | _medir_ (referencia: 5) | _pendiente_ |
-| Enviar un pedido desde el sitio | _medir_ (referencia: 2: token CSRF + `POST /api/pedidos`) | _medir_ (referencia: 1: `CrearPedido`) | _pendiente_ |
-| Menú del sitio | _medir_ (referencia: 2) | _medir_ (referencia: 2: `ListarProductosMenu` + `ListarResenasPublicas`; 3 con `SesionSitio`) | _pendiente_ |
-| Cola de la barra (`barra.html`) | no existía | _medir_ (referencia: 1 cada 10 s, `ObtenerColaBarra`) | _pendiente_ |
+| Pantalla de pedidos del panel (`admin.html` después del login) | **11**: token CSRF, login, `pedidos`, `productos`, `admin/usuarios` y 6 llamadas a `reportes/*` (dos repetidas) | **5**: `IniciarSesionPanel`, `ListarPedidosPanel`, `ListarUsuariosAdmin`, `ListarProductosPanel`, `ConsultarReportePorOrigen` | `panel-rest.png` / `.json`, `panel-graphql.png` / `.json` |
+| Enviar un pedido desde el sitio | **2**: token CSRF + `POST /api/pedidos` (*) | _pendiente_: el sitio en GraphQL llega con la 05 (#26) | `pedido-rest.png` / `.json` |
+| Menú del sitio | **2**: `productos` + `comentarios` | _pendiente_: llega con la 05 (#26) | `menu-rest.png` / `.json` |
+| Cola de la barra (`barra.html`) | no existía | _pendiente_: llega con la 05 (#26) | — |
 
-> Los valores «referencia» son los que se midieron al revisar el zip v2. Hay que reemplazarlos por la medición propia y su captura antes de entregar.
+(*) En `master` el `POST /api/pedidos` que manda el sitio responde **400** ("El campo items[0].productoId tiene que ser un número entero."): `app.js` toma el id del atributo `data-id` como texto y la API REST exige un entero. La cantidad de peticiones no cambia, pero en el TP4 el pedido desde el sitio no se podía enviar.
