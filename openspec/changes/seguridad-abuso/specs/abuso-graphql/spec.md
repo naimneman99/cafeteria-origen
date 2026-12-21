@@ -26,7 +26,7 @@ POST /graphql MUST rechazar arreglos de más de 5 operaciones.
 #### Scenario: CA-3 falla 29
 - **GIVEN** (Dado) un POST con un arreglo de 6 operaciones
 - **WHEN** (Cuando) llega al servidor
-- **THEN** (Entonces) responde HTTP 400 con `TOO_MANY_REQUESTS` sin ejecutar ninguna
+- **THEN** (Entonces) responde HTTP 429 con `TOO_MANY_REQUESTS` sin ejecutar ninguna
 
 ### Requirement: Autorización por campo
 Mesa.pedidos MUST exigir rol de personal también cuando se llega desde una query pública.

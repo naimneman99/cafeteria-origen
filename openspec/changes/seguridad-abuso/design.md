@@ -22,7 +22,7 @@ La rama 01 dejó los conectores en `servidor.ts` (`validationRules`, `validarBat
 | Más de 5 alias o más de 5 intentos fallidos | `TOO_MANY_REQUESTS` | CA-1 |
 | Costo mayor a 120 | `TOO_MANY_REQUESTS` | CA-2 |
 | `limit` mayor a 50 | `BAD_USER_INPUT` | CA-2 |
-| Batch de más de 5 operaciones | `TOO_MANY_REQUESTS (HTTP 400)` | CA-3 |
+| Batch de más de 5 operaciones | `TOO_MANY_REQUESTS (HTTP 429)` | CA-3 |
 | `Mesa.pedidos` sin rol de personal | `UNAUTHENTICATED / FORBIDDEN` | CA-4 |
 
 ## Decisions
@@ -34,6 +34,7 @@ La rama 01 dejó los conectores en `servidor.ts` (`validationRules`, `validarBat
 ### Batching
 
 - `validarBatchingHttp` antes de Apollo: si el body es un arreglo de más de 5, se responde sin ejecutar.
+- El rechazo usa HTTP 429 (no 400) para que el status coincida con `TOO_MANY_REQUESTS`; se ajusta `res.status` en `servidor.ts`.
 
 ### Autorización por campo
 
