@@ -13,7 +13,10 @@
     "test:seguridad": "vitest run --config vitest.seguridad.config.ts",
     "test:todo": "npm test && npm run test:seguridad",
     "test:e2e": "playwright test",
-    "check:security": "node --import tsx scripts/check-security.ts"
+    "check:security": "node --import tsx scripts/check-security.ts",
+    "spec:validate": "openspec validate --all --strict",
+    "check:trazabilidad": "node --import tsx scripts/check-trazabilidad.ts",
+    "verificar": "npm run typecheck && npm test && npm run test:seguridad && npm run check:security && npm run spec:validate && npm run check:trazabilidad"
   },
   "engines": {
     "node": ">=20"
@@ -31,6 +34,7 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
+    "@fission-ai/openspec": "2.4.1",
     "@graphql-codegen/cli": "8.0.0",
     "@graphql-codegen/typescript": "7.0.1",
     "@graphql-codegen/typescript-resolvers": "7.0.1",
@@ -40,6 +44,7 @@
     "@types/node": "22.10.0",
     "@types/pg": "8.11.10",
     "@types/supertest": "6.0.2",
+    "happy-dom": "20.14.6",
     "pg-mem": "3.0.14",
     "supertest": "7.0.0",
     "typescript": "5.7.2",
