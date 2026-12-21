@@ -1,9 +1,0 @@
-# Plan de Tareas (TDD): Infraestructura Apollo Server 4, Esquema SDL, Codegen y Entorno de Test en Memoria
-
-- [x] **Tarea 1 (CA-1):** implementar prueba en `tests/graphql-infra.test.ts` y código mínimo para cumplir: *Dado el servidor Express iniciado, cuando se envía una operación válida con nombre a POST /graphql, entonces responde HTTP 200 con el objeto data.*
-- [x] **Tarea 2 (CA-2):** implementar prueba en `tests/graphql-infra.test.ts` y código mínimo para cumplir: *Dada cualquier consulta o mutación enviada por GET /graphql, cuando llega al servidor, entonces responde HTTP 405 rechazando el método.*
-- [x] **Tarea 3 (CA-3):** implementar prueba en `tests/graphql-infra.test.ts` y código mínimo para cumplir: *Dada una petición POST /graphql con Content-Type text/plain sin cabecera preflight, cuando llega a Apollo, entonces csrfPrevention la bloquea.*
-- [x] **Tarea 4 (CA-4):** implementar prueba en `tests/graphql-infra.test.ts` y código mínimo para cumplir: *Dado un esquema Zod que falla, cuando se invoca validarConZod, entonces lanza GraphQLError con extensions.code = BAD_USER_INPUT y mensaje en español.*
-- [x] **Tarea 5 (CA-5):** implementar prueba en `tests/graphql-infra.test.ts` y código mínimo para cumplir: *Dado un resolver protegido con exigirRol, cuando no hay sesión devuelve UNAUTHENTICATED y cuando el rol es insuficiente devuelve FORBIDDEN.*
-- [x] **Tarea 6 (CA-6):** implementar prueba en `tests/graphql-infra.test.ts` y código mínimo para cumplir: *Dado un error inesperado con detalle SQL o stacktrace, cuando pasa por formatError, entonces devuelve Error interno del servidor con INTERNAL_SERVER_ERROR.*
-- [x] **Tarea 7 (CA-7):** implementar prueba en `tests/graphql-infra.test.ts` y código mínimo para cumplir: *Dadas las mutaciones resetear y sembrar, cuando NODE_ENV=test están activas y cuando NODE_ENV=production no existen en el esquema.*

@@ -7,6 +7,7 @@ export default defineConfig({
     include: [
       'tests/graphql-*.test.ts',
       'tests/front-*.test.ts',
+      'tests/unit/*.test.ts',
     ],
     fileParallelism: false,
     testTimeout: 20000,
