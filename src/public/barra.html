@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cola de la Barra — Cafetería Origen</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="admin-body">
+
+<header class="site-header admin-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">O</span>
+      <span class="brand-text">
+        <strong>Origen</strong>
+        <small>cola de la barra</small>
+      </span>
+    </a>
+    <div class="admin-user" id="barra-usuario"></div>
+  </div>
+</header>
+
+<main class="admin-main">
+  <div class="wrap">
+
+    <section class="card login-card" id="barra-vista-login">
+      <h1>Acceso a la Barra</h1>
+      <p class="muted">Ingresá con una cuenta de barista o administración para gestionar la cola.</p>
+      <form id="form-barra-login" novalidate>
+        <label class="field">
+          <span>Usuario</span>
+          <input type="text" id="barra-login-usuario" required placeholder="barista">
+        </label>
+        <label class="field">
+          <span>Contraseña</span>
+          <input type="password" id="barra-login-password" required placeholder="••••••••">
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Ingresar a la barra</button>
+        <p class="form-feedback" id="barra-login-feedback"></p>
+      </form>
+    </section>
+
+    <section id="barra-vista-cola" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Cola de pedidos en barra</h1>
+          <p class="muted small" id="barra-ultima-actualizacion">Actualización automática cada 10 segundos.</p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-ghost" id="btn-barra-refrescar">Actualizar ahora</button>
+          <button type="button" class="btn btn-ghost" id="btn-barra-logout">Cerrar sesión</button>
+        </div>
+      </div>
+
+      <p class="form-feedback" id="barra-feedback"></p>
+
+      <div class="two-col">
+        <div class="card">
+          <h2>Pendientes</h2>
+          <div id="cola-pendientes">
+            <p class="empty">Sin pedidos pendientes.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>En preparación</h2>
+          <div id="cola-en-preparacion">
+            <p class="empty">Sin pedidos en preparación.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script src="/js/graphql.js"></script>
+<script src="/js/barra.js"></script>
+</body>
+</html>
