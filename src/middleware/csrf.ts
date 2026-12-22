@@ -5,9 +5,7 @@
  *   cookie `csrf_token` (HttpOnly, SameSite=Lax) y lo devuelve en JSON.
  * - Las peticiones que modifican estado (POST, PUT, PATCH, DELETE) deben
  *   provenir del mismo origen (si envían Origin o Referer) y adjuntar el token
- *   en la cabecera `X-CSRF-Token`, en `req.body._csrf` o en `req.query._csrf`.
- * - `/api/auth/login` queda exento de token previo (no hay sesión autenticada aún),
- *   manteniendo la validación de origen.
+ *   en la cabecera `X-CSRF-Token` o en `req.query._csrf`.
  */
 
 import crypto from 'crypto';
@@ -18,7 +16,6 @@ import { leerCookies } from './sesion';
 
 const NOMBRE_COOKIE_CSRF = 'csrf_token';
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const RUTAS_EXENTAS_TOKEN = new Set(['/auth/login']);
 const FORMATO_TOKEN = /^[a-f0-9]{64}$/i;
 
 function compararConstante(a: string, b: string): boolean {
@@ -57,10 +54,6 @@ function extraerTokenPeticion(req: Request): string {
   const header = req.get('x-csrf-token');
   if (typeof header === 'string' && header.trim()) return header.trim();
 
-  if (req.body && typeof req.body === 'object' && typeof req.body._csrf === 'string') {
-    return req.body._csrf.trim();
-  }
-
   if (typeof req.query._csrf === 'string' && req.query._csrf.trim()) {
     return req.query._csrf.trim();
   }
@@ -98,14 +91,6 @@ export function validarCsrf(req: Request, res: Response, next: NextFunction): vo
     return;
   }
 
-  if (RUTAS_EXENTAS_TOKEN.has(req.path)) {
-    if (req.body && typeof req.body === 'object' && '_csrf' in req.body) {
-      delete req.body._csrf;
-    }
-    next();
-    return;
-  }
-
   const cookies = leerCookies(req);
   const tokenCookie = cookies[NOMBRE_COOKIE_CSRF] || '';
   const tokenPeticion = extraerTokenPeticion(req);
@@ -113,10 +98,6 @@ export function validarCsrf(req: Request, res: Response, next: NextFunction): vo
   if (!FORMATO_TOKEN.test(tokenCookie) || !compararConstante(tokenCookie, tokenPeticion)) {
     res.status(403).json({ error: 'Token CSRF inválido o ausente.' });
     return;
-  }
-
-  if (req.body && typeof req.body === 'object' && '_csrf' in req.body) {
-    delete req.body._csrf;
   }
 
   next();

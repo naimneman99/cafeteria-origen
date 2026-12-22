@@ -12,12 +12,7 @@ interface UsuarioInicial {
   nombre: string;
 }
 
-/**
- * Carga los datos iniciales (usuarios y catálogo) si la base está vacía.
- * Las contraseñas de las cuentas iniciales salen de variables de entorno (no
- * hay credenciales de fábrica en el código) y se guardan como hash bcrypt.
- * Si falta la variable de una cuenta, esa cuenta no se crea.
- */
+export const MESAS_INICIALES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
 export const USUARIOS_INICIALES: UsuarioInicial[] = [
   {
@@ -52,6 +47,20 @@ export const USUARIOS_INICIALES: UsuarioInicial[] = [
   },
 ];
 
+// Cache de hashes en entorno de test para no recalcular bcrypt (costo 12) en cada reset E2E.
+const cacheHashesTest = new Map<string, string>();
+
+async function obtenerHashInicial(password: string): Promise<string> {
+  if (process.env.NODE_ENV === 'test') {
+    const previo = cacheHashesTest.get(password);
+    if (previo) return previo;
+    const nuevo = await bcrypt.hash(password, COSTO_BCRYPT);
+    cacheHashesTest.set(password, nuevo);
+    return nuevo;
+  }
+  return bcrypt.hash(password, COSTO_BCRYPT);
+}
+
 export async function inicializarBase(): Promise<void> {
   // --- Usuarios -------------------------------------------------------------
   for (const usuario of USUARIOS_INICIALES) {
@@ -61,7 +70,6 @@ export async function inicializarBase(): Promise<void> {
       continue;
     }
 
-    // Solo se hashea si el usuario no existe: bcrypt es lento a propósito.
     const { rows } = await db.query('SELECT 1 FROM usuarios WHERE username = $1', [usuario.username]);
     if (rows.length > 0) continue;
 
@@ -69,13 +77,10 @@ export async function inicializarBase(): Promise<void> {
       `INSERT INTO usuarios (username, password, rol, nombre)
        VALUES ($1, $2, $3, $4)
        ON CONFLICT (username) DO NOTHING`,
-      [usuario.username, await bcrypt.hash(password, COSTO_BCRYPT), usuario.rol, usuario.nombre]
+      [usuario.username, await obtenerHashInicial(password), usuario.rol, usuario.nombre]
     );
   }
 
-  // Las filas que quedaron en texto plano de versiones anteriores se hashean
-  // sin tener que borrar el volumen de la base. Las cuentas iniciales toman la
-  // contraseña del entorno, así no conservan la credencial de fábrica.
   const { rows: enClaro } = await db.query<{ id: number; username: string; password: string }>(
     "SELECT id, username, password FROM usuarios WHERE password NOT LIKE '$2_$%'"
   );
@@ -83,9 +88,19 @@ export async function inicializarBase(): Promise<void> {
     const inicial = USUARIOS_INICIALES.find((u) => u.username === fila.username);
     const password = (inicial && process.env[inicial.variable]) || fila.password;
     await db.query('UPDATE usuarios SET password = $1 WHERE id = $2', [
-      await bcrypt.hash(password, COSTO_BCRYPT),
+      await obtenerHashInicial(password),
       fila.id,
     ]);
+  }
+
+  // --- Mesas ----------------------------------------------------------------
+  for (const numero of MESAS_INICIALES) {
+    await db.query(
+      `INSERT INTO mesas (id, numero)
+       VALUES ($1, $2)
+       ON CONFLICT (numero) DO NOTHING`,
+      [numero, numero]
+    );
   }
 
   // --- Catálogo -------------------------------------------------------------
@@ -107,4 +122,23 @@ export async function inicializarBase(): Promise<void> {
       ]
     );
   }
+}
+
+/**
+ * Limpia pedidos, reseñas y usuarios no iniciales (solo disponible en NODE_ENV=test).
+ */
+export async function resetearDatosTest(): Promise<void> {
+  if (process.env.NODE_ENV !== 'test') {
+    throw new Error('resetearDatosTest solo puede ejecutarse con NODE_ENV=test');
+  }
+  await db.query('DELETE FROM pedido_items');
+  await db.query('DELETE FROM pedidos');
+  await db.query('DELETE FROM comentarios');
+  const nombresBase = USUARIOS_INICIALES.map((u) => u.username);
+  const marcadores = nombresBase.map((_, i) => `$${i + 1}`);
+  await db.query(`DELETE FROM usuarios WHERE username NOT IN (${marcadores.join(', ')})`, nombresBase);
+  for (const u of USUARIOS_INICIALES) {
+    await db.query('UPDATE usuarios SET rol = $1 WHERE username = $2', [u.rol, u.username]);
+  }
+  await db.query('UPDATE productos SET activo = true');
 }

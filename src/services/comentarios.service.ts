@@ -2,7 +2,7 @@ import * as db from '../db';
 import { entero, texto } from '../validacion';
 import type { Comentario } from '../tipos';
 
-/** Datos de una reseña nueva, tal como llegan en el cuerpo de la petición. */
+/** Datos de una reseña nueva, antes de validarse. */
 export interface NuevoComentario {
   autor: string;
   texto: string;
@@ -30,7 +30,7 @@ export async function listar(): Promise<Comentario[]> {
 /** Crea un comentario. */
 export async function crear(comentario: NuevoComentario): Promise<Comentario> {
   const autor = texto(comentario.autor, 'autor', 2, 40);
-  const mensaje = texto(comentario.texto, 'texto', 3, 280);
+  const mensaje = texto(comentario.texto, 'texto', 1, 500);
   const calificacion = entero(comentario.calificacion, 'calificacion', 1, 5);
   const { rows } = await db.query<Comentario>(
     `INSERT INTO comentarios (autor, texto, calificacion)
@@ -39,13 +39,4 @@ export async function crear(comentario: NuevoComentario): Promise<Comentario> {
     [autor, mensaje, calificacion]
   );
   return rows[0];
-}
-
-/** Elimina un comentario. */
-export async function eliminar(id: number | string): Promise<Comentario | null> {
-  const { rows } = await db.query<Comentario>(
-    'DELETE FROM comentarios WHERE id = $1 RETURNING *',
-    [id]
-  );
-  return rows[0] || null;
 }

@@ -22,6 +22,16 @@ export function manejadorErrores(err: ErrorHttp, _req: Request, res: Response, _
   const status = typeof err.status === 'number' && err.status >= 400 && err.status < 600 ? err.status : 500;
   console.error('[error]', err.stack || err.message);
 
+  // Los errores del parser de Express traen el mensaje en inglés.
+  if (err.type === 'entity.too.large') {
+    res.status(413).json({ error: 'El archivo es demasiado grande.' });
+    return;
+  }
+  if (err.type === 'entity.parse.failed') {
+    res.status(400).json({ error: 'El cuerpo de la petición no es un JSON válido.' });
+    return;
+  }
+
   if (status < 500) {
     res.status(status).json({ error: err.message || 'Solicitud inválida.' });
     return;

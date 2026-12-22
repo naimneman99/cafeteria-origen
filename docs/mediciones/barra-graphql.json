@@ -1,0 +1,20 @@
+{
+  "escenario": "barra",
+  "api": "graphql",
+  "fecha": "2026-12-22T02:34:27.262Z",
+  "cantidad": 2,
+  "peticiones": [
+    {
+      "metodo": "POST",
+      "ruta": "/graphql",
+      "estado": 200,
+      "operacion": "LoginBarra"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/graphql",
+      "estado": 200,
+      "operacion": "ObtenerColaBarra"
+    }
+  ]
+}

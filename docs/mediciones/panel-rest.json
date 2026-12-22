@@ -1,0 +1,74 @@
+{
+  "escenario": "panel",
+  "api": "rest",
+  "fecha": "2026-12-21T21:51:45.291Z",
+  "cantidad": 11,
+  "peticiones": [
+    {
+      "metodo": "GET",
+      "ruta": "/api/csrf-token",
+      "estado": 200,
+      "operacion": null
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/api/auth/login",
+      "estado": 200,
+      "operacion": null
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/reportes/facturacion",
+      "estado": 200,
+      "operacion": null
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/reportes/facturacion",
+      "estado": 200,
+      "operacion": null
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/pedidos",
+      "estado": 200,
+      "operacion": null
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/productos",
+      "estado": 200,
+      "operacion": null
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/admin/usuarios",
+      "estado": 200,
+      "operacion": null
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/reportes/mas-vendido",
+      "estado": 200,
+      "operacion": null
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/reportes/ticket-promedio",
+      "estado": 200,
+      "operacion": null
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/reportes/mas-vendido",
+      "estado": 200,
+      "operacion": null
+    },
+    {
+      "metodo": "GET",
+      "ruta": "/api/reportes/cantidad-vendida",
+      "estado": 200,
+      "operacion": null
+    }
+  ]
+}

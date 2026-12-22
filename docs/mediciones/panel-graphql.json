@@ -1,0 +1,38 @@
+{
+  "escenario": "panel",
+  "api": "graphql",
+  "fecha": "2026-12-21T21:51:36.170Z",
+  "cantidad": 5,
+  "peticiones": [
+    {
+      "metodo": "POST",
+      "ruta": "/graphql",
+      "estado": 200,
+      "operacion": "IniciarSesionPanel"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/graphql",
+      "estado": 200,
+      "operacion": "ListarPedidosPanel"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/graphql",
+      "estado": 200,
+      "operacion": "ListarUsuariosAdmin"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/graphql",
+      "estado": 200,
+      "operacion": "ListarProductosPanel"
+    },
+    {
+      "metodo": "POST",
+      "ruta": "/graphql",
+      "estado": 200,
+      "operacion": "ConsultarReportePorOrigen"
+    }
+  ]
+}

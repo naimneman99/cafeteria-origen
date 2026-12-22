@@ -1,0 +1,15 @@
+schema: spec-driven
+
+context: |
+  Cafetería Origen · TP final de Programación IV (TUP, UTN FRBB): migración de la API REST a GraphQL.
+  Los artefactos se escriben en castellano. Cada escenario se nombra con su criterio de aceptación
+  (CA-1, CA-2, ...) y usa GIVEN/WHEN/THEN con el Dado/Cuando/Entonces en castellano al lado.
+  Cada criterio se cubre con un test cuyo nombre empieza con "CA-N:" (lo verifica npm run check:trazabilidad).
+
+rules:
+  proposal:
+    - Incluir el fragmento SDL que agrega o usa el cambio.
+  design:
+    - Incluir la tabla de casos de error con su extensions.code y las secciones de resolvers, servicios, loaders, validación con Zod y riesgos de seguridad.
+  tasks:
+    - Cada tarea nombra el CA que cubre y el archivo de test entre backticks.

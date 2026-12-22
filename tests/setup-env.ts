@@ -1,0 +1,13 @@
+process.env.NODE_ENV = 'test';
+process.env.USE_PG_MEM = '1';
+process.env.DB_HOST = 'localhost';
+process.env.DB_PORT = '5432';
+process.env.DB_NAME = 'origen_test';
+process.env.DB_USER = 'origen_app';
+process.env.DB_PASSWORD = 'clave_test_segura_origen_2026';
+process.env.SESSION_SECRET = 'secreto_sesion_test_cafeteria_origen_64_caracteres_seguros_2026';
+process.env.ADMIN_PASSWORD = 'admin_segura_test';
+process.env.VALENTINA_PASSWORD = 'origen2024';
+process.env.BARISTA_PASSWORD = 'cafe123';
+process.env.MOZO_PASSWORD = 'mozo123';
+process.env.CLIENTE_PASSWORD = 'cliente_segura_test';

@@ -1,11 +1,65 @@
 /* =============================================================================
-   Cafetería Origen — lógica del sitio público
+   Cafetería Origen — lógica del sitio público (consumiendo GraphQL)
    ============================================================================= */
 (function () {
   'use strict';
 
-  var API = '/api';
   var CARRITO_KEY = 'origen.carrito';
+  var consultar = window.OrigenGraphQL.consultar;
+
+  /* Operaciones con nombre y sin interpolar valores del usuario.
+     El menú pide únicamente los campos necesarios para la carta pública. */
+  var OP_LISTAR_PRODUCTOS =
+    'query ListarProductosMenu($filtro: FiltroProductos) {' +
+    '  productos(filtro: $filtro) {' +
+    '    id' +
+    '    tipo' +
+    '    nombre' +
+    '    tamanio' +
+    '    precio' +
+    '    variedad { nombre descripcion }' +
+    '  }' +
+    '}';
+
+  var OP_CREAR_PEDIDO =
+    'mutation CrearPedido($input: NuevoPedidoInput!) {' +
+    '  crearPedido(input: $input) {' +
+    '    id' +
+    '    estado' +
+    '    total' +
+    '    mesa { numero }' +
+    '  }' +
+    '}';
+
+  var OP_LISTAR_RESENAS =
+    'query ListarResenasPublicas {' +
+    '  resenas {' +
+    '    id' +
+    '    autor' +
+    '    texto' +
+    '    puntaje' +
+    '    creadaEn' +
+    '  }' +
+    '}';
+
+  var OP_CREAR_RESENA =
+    'mutation PublicarResena($texto: String!, $puntaje: Int!) {' +
+    '  crearResena(texto: $texto, puntaje: $puntaje) {' +
+    '    id' +
+    '    autor' +
+    '    texto' +
+    '    puntaje' +
+    '  }' +
+    '}';
+
+  var OP_SESION_SITIO = 'query SesionSitio { yo { id usuario rol } }';
+
+  var OP_LOGIN_SITIO =
+    'mutation LoginSitio($usuario: String!, $contrasena: String!) {' +
+    '  login(usuario: $usuario, contrasena: $contrasena) { id usuario rol }' +
+    '}';
+
+  var OP_LOGOUT_SITIO = 'mutation LogoutSitio { logout }';
 
   var estado = {
     tipo: '',
@@ -14,19 +68,15 @@
     carrito: cargarCarrito(),
   };
 
-  /* ---------------------------------------------------------------- utils */
-  function $(sel) { return document.querySelector(sel); }
+  function $(sel) {
+    return document.querySelector(sel);
+  }
 
   function money(valor) {
     var n = Number(valor || 0);
     return n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' });
   }
 
-  /**
-   * Crea un nodo del DOM de forma segura (VUL-05, VUL-07).
-   * Todo contenido de texto se inserta mediante nodos de texto, evitando
-   * cualquier interpretación de HTML proveniente del servidor o del usuario.
-   */
   function crearEl(tag, attrs, hijos) {
     var nodo = document.createElement(tag);
     if (attrs) {
@@ -54,90 +104,40 @@
     return nodo;
   }
 
-  var csrfTokenCache = null;
-
-  function obtenerTokenCsrf(forzar) {
-    if (csrfTokenCache && !forzar) {
-      return Promise.resolve(csrfTokenCache);
-    }
-    return fetch(API + '/csrf-token', { credentials: 'same-origin' })
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
-        csrfTokenCache = (data && (data.csrfToken || data.token)) || null;
-        return csrfTokenCache;
-      });
-  }
-
-  function api(url, opciones, reintento) {
-    var opts = Object.assign({ credentials: 'same-origin' }, opciones || {});
-    var metodo = String(opts.method || 'GET').toUpperCase();
-    var esMutante = metodo === 'POST' || metodo === 'PUT' || metodo === 'PATCH' || metodo === 'DELETE';
-
-    var ejecutar = function (token) {
-      var headers = Object.assign({}, opts.headers || {});
-      if (token) headers['X-CSRF-Token'] = token;
-      var reqOpts = Object.assign({}, opts, { headers: headers });
-      return fetch(API + url, reqOpts).then(function (res) {
-        return res.json().catch(function () { return {}; }).then(function (data) {
-          if (esMutante && res.status === 403 && !reintento) {
-            csrfTokenCache = null;
-            return obtenerTokenCsrf(true).then(function () {
-              return api(url, opciones, true);
-            });
-          }
-          return { ok: res.ok, status: res.status, data: data };
-        });
-      });
-    };
-
-    if (!esMutante) {
-      return ejecutar(null);
-    }
-
-    return obtenerTokenCsrf(false).then(ejecutar);
-  }
-
-  function postJSON(url, cuerpo) {
-    return api(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cuerpo || {}),
-    });
-  }
-
   function guardarCarrito() {
     try {
       localStorage.setItem(CARRITO_KEY, JSON.stringify(estado.carrito));
-    } catch (e) { /* almacenamiento no disponible */ }
+    } catch (_e) {
+      /* almacenamiento no disponible */
+    }
   }
 
   function cargarCarrito() {
     try {
       return JSON.parse(localStorage.getItem(CARRITO_KEY)) || [];
-    } catch (e) {
+    } catch (_e) {
       return [];
     }
   }
 
-  /* ------------------------------------------------------------- catálogo */
-  function urlCatalogo() {
-    var params = new URLSearchParams();
-    if (estado.tipo) params.set('tipo', estado.tipo);
-    if (estado.variedad) params.set('variedad', estado.variedad);
-    if (estado.q) params.set('q', estado.q);
-    var s = params.toString();
-    return '/productos' + (s ? '?' + s : '');
+  function construirFiltroVariables() {
+    var filtro = {};
+    if (estado.tipo) filtro.tipo = estado.tipo;
+    if (estado.variedad) filtro.origen = estado.variedad;
+    if (estado.q) filtro.texto = estado.q;
+    return { filtro: filtro };
   }
 
   function cargarProductos() {
-    return api(urlCatalogo()).then(function (resp) {
-      if (!resp.ok) {
-        renderErrorProductos(resp.data && resp.data.error);
-        return;
-      }
-      renderProductos(resp.data.productos);
-      renderResultado(resp.data.filtros, resp.data.total);
-    });
+    return consultar(OP_LISTAR_PRODUCTOS, construirFiltroVariables())
+      .then(function (data) {
+        var productos = (data && data.productos) || [];
+        renderProductos(productos);
+        renderResultado(productos.length);
+      })
+      .catch(function (err) {
+        renderErrorProductos(err && err.message);
+      });
   }
 
   function renderProductos(productos) {
@@ -150,13 +150,21 @@
       return;
     }
 
-    // Construcción segura de tarjetas de productos con createElement y textContent.
     var tarjetas = productos.map(function (p) {
       window.__productos[p.id] = p;
 
       var tags = [crearEl('span', { className: 'tag' }, p.tipo || '')];
-      if (p.variedad) tags.push(crearEl('span', { className: 'tag tag-origen' }, p.variedad));
-      if (p.tamano) tags.push(crearEl('span', { className: 'tag' }, p.tamano));
+      if (p.variedad && p.variedad.nombre) {
+        tags.push(crearEl('span', { className: 'tag tag-origen' }, p.variedad.nombre));
+      }
+      if (p.tamanio) {
+        tags.push(crearEl('span', { className: 'tag' }, p.tamanio));
+      }
+
+      var descripcion =
+        p.variedad && p.variedad.descripcion
+          ? p.variedad.descripcion
+          : 'Preparación artesanal del día.';
 
       return crearEl('article', { className: 'product-card' }, [
         crearEl('div', { className: 'product-top' }, [
@@ -164,7 +172,7 @@
           crearEl('span', { className: 'product-price' }, money(p.precio)),
         ]),
         crearEl('div', { className: 'product-tags' }, tags),
-        crearEl('p', { className: 'product-desc' }, p.descripcion || ''),
+        crearEl('p', { className: 'product-desc' }, descripcion),
         crearEl(
           'button',
           { className: 'btn btn-ghost btn-agregar', 'data-id': String(p.id) },
@@ -176,14 +184,12 @@
     grid.replaceChildren.apply(grid, tarjetas);
   }
 
-  function renderResultado(filtros, total) {
+  function renderResultado(total) {
     var el = $('#resultado-busqueda');
-
-    // Renderizado seguro del texto buscado mediante nodos de texto (VUL-05).
-    if (filtros && filtros.q) {
+    if (estado.q) {
       el.replaceChildren(
         document.createTextNode('Resultados para '),
-        crearEl('strong', null, String(filtros.q)),
+        crearEl('strong', null, String(estado.q)),
         document.createTextNode(' — ' + total + ' producto(s)')
       );
     } else {
@@ -193,23 +199,29 @@
 
   function renderErrorProductos(mensaje) {
     $('#productos-grid').replaceChildren(
-      crearEl('p', { className: 'empty' }, 'No se pudo cargar el menú: ' + (mensaje || 'error desconocido'))
+      crearEl(
+        'p',
+        { className: 'empty' },
+        'No se pudo cargar el menú: ' + (mensaje || 'error desconocido')
+      )
     );
   }
 
-  /* --------------------------------------------------------------- carrito */
   function agregarAlCarrito(productoId) {
     var existente = null;
     for (var i = 0; i < estado.carrito.length; i++) {
-      if (String(estado.carrito[i].id) === String(productoId)) existente = estado.carrito[i];
+      if (String(estado.carrito[i].id) === String(productoId)) {
+        existente = estado.carrito[i];
+      }
     }
     if (existente) {
       existente.cantidad += 1;
     } else {
+      var prod = window.__productos[productoId];
       estado.carrito.push({
-        id: productoId,
-        nombre: window.__productos[productoId] ? window.__productos[productoId].nombre : 'Producto',
-        precio: window.__productos[productoId] ? window.__productos[productoId].precio : 0,
+        id: String(productoId),
+        nombre: prod ? prod.nombre : 'Producto',
+        precio: prod ? prod.precio : 0,
         cantidad: 1,
       });
     }
@@ -281,101 +293,165 @@
     $('#resumen-total').textContent = money(total);
   }
 
-  /* ---------------------------------------------------------------- pedidos */
   function enviarPedido(evento) {
     evento.preventDefault();
     var feedback = $('#pedido-feedback');
     feedback.className = 'form-feedback';
     feedback.textContent = 'Enviando…';
 
-    postJSON('/pedidos', {
-      mesa: $('#pedido-mesa').value,
-      cliente: $('#pedido-cliente').value,
-      items: estado.carrito.map(function (item) {
-        return { productoId: item.id, cantidad: item.cantidad };
-      }),
-    }).then(function (resp) {
-      if (!resp.ok) {
-        feedback.className = 'form-feedback is-error';
-        feedback.textContent = 'No pudimos enviar el pedido: ' + (resp.data.error || 'error desconocido');
-        return;
-      }
-      feedback.className = 'form-feedback is-ok';
-      feedback.textContent = '¡Pedido #' + resp.data.id + ' recibido! Total ' + money(resp.data.total) +
-        '. Te atendemos en la mesa ' + resp.data.mesa + '.';
-      estado.carrito = [];
-      guardarCarrito();
-      renderCarrito();
-      $('#form-pedido').reset();
-    }).catch(function () {
+    var mesaTexto = ($('#pedido-mesa').value || '').trim();
+    var mesaId = mesaTexto ? Number(mesaTexto) : null;
+    if (mesaTexto && (!Number.isInteger(mesaId) || mesaId <= 0)) {
       feedback.className = 'form-feedback is-error';
-      feedback.textContent = 'Error de conexión con el servidor.';
-    });
-  }
+      feedback.textContent = 'Ingresá un número de mesa válido o dejalo vacío para retirar en barra.';
+      return;
+    }
 
-  /* --------------------------------------------------------------- reseñas */
-  function cargarReseñas() {
-    return api('/comentarios').then(function (resp) {
-      var cont = $('#lista-resenas');
-      if (!resp.ok || !resp.data.comentarios || resp.data.comentarios.length === 0) {
-        cont.replaceChildren(
-          crearEl('p', { className: 'empty' }, 'Todavía no hay reseñas. ¡Sé el primero!')
-        );
-        return;
-      }
+    var input = {
+      mesaId: mesaId,
+      items: estado.carrito.map(function (item) {
+        return { productoId: String(item.id), cantidad: Number(item.cantidad) };
+      }),
+    };
 
-      // Renderizado seguro de reseñas almacenadas sin interpretar HTML (VUL-07).
-      var nodosResenas = resp.data.comentarios.map(function (c) {
-        var estrellas = '';
-        var i;
-        for (i = 0; i < Number(c.calificacion || 0); i++) estrellas += '★';
-
-        return crearEl('article', { className: 'review' }, [
-          crearEl('div', { className: 'review-head' }, [
-            crearEl('span', { className: 'review-author' }, c.autor || ''),
-            crearEl('span', { className: 'review-stars' }, estrellas),
-          ]),
-          crearEl('p', { className: 'review-text' }, c.texto || ''),
-        ]);
+    consultar(OP_CREAR_PEDIDO, { input: input })
+      .then(function (data) {
+        var creado = data.crearPedido;
+        var destino = creado.mesa ? 'la mesa ' + creado.mesa.numero : 'la barra';
+        feedback.className = 'form-feedback is-ok';
+        feedback.textContent =
+          '¡Pedido #' +
+          creado.id +
+          ' recibido (' +
+          creado.estado +
+          ')! Total ' +
+          money(creado.total) +
+          '. Te esperamos en ' +
+          destino +
+          '.';
+        estado.carrito = [];
+        guardarCarrito();
+        renderCarrito();
+        $('#form-pedido').reset();
+      })
+      .catch(function (err) {
+        feedback.className = 'form-feedback is-error';
+        feedback.textContent = 'No pudimos enviar el pedido: ' + (err.message || 'error desconocido');
       });
-
-      cont.replaceChildren.apply(cont, nodosResenas);
-    });
   }
 
-  function enviarReseña(evento) {
+  function cargarResenas() {
+    return consultar(OP_LISTAR_RESENAS)
+      .then(function (data) {
+        var cont = $('#lista-resenas');
+        var lista = (data && data.resenas) || [];
+        if (lista.length === 0) {
+          cont.replaceChildren(
+            crearEl('p', { className: 'empty' }, 'Todavía no hay reseñas. ¡Sé el primero!')
+          );
+          return;
+        }
+
+        var nodosResenas = lista.map(function (c) {
+          var estrellas = '';
+          for (var i = 0; i < Number(c.puntaje || 0); i++) estrellas += '★';
+
+          return crearEl('article', { className: 'review' }, [
+            crearEl('div', { className: 'review-head' }, [
+              crearEl('span', { className: 'review-author' }, c.autor || ''),
+              crearEl('span', { className: 'review-stars' }, estrellas),
+            ]),
+            crearEl('p', { className: 'review-text' }, c.texto || ''),
+          ]);
+        });
+
+        cont.replaceChildren.apply(cont, nodosResenas);
+      })
+      .catch(function () {
+        $('#lista-resenas').replaceChildren(
+          crearEl('p', { className: 'empty' }, 'No se pudieron cargar las reseñas.')
+        );
+      });
+  }
+
+  function enviarResena(evento) {
     evento.preventDefault();
     var feedback = $('#resena-feedback');
     feedback.className = 'form-feedback';
     feedback.textContent = 'Publicando…';
 
-    postJSON('/comentarios', {
-      autor: $('#resena-autor').value,
+    consultar(OP_CREAR_RESENA, {
       texto: $('#resena-texto').value,
-      calificacion: Number($('#resena-calificacion').value),
-    }).then(function (resp) {
-      if (!resp.ok) {
+      puntaje: Number($('#resena-calificacion').value),
+    })
+      .then(function () {
+        feedback.className = 'form-feedback is-ok';
+        feedback.textContent = '¡Gracias por tu reseña!';
+        $('#form-resena').reset();
+        cargarResenas();
+      })
+      .catch(function (err) {
         feedback.className = 'form-feedback is-error';
-        feedback.textContent = 'No se pudo publicar: ' + (resp.data.error || 'error desconocido');
-        return;
-      }
-      feedback.className = 'form-feedback is-ok';
-      feedback.textContent = '¡Gracias por tu reseña!';
-      $('#form-resena').reset();
-      cargarReseñas();
-    });
+        feedback.textContent = 'No se pudo publicar: ' + (err.message || 'error desconocido');
+        if (err.code === 'UNAUTHENTICATED') mostrarSesionResena(null);
+      });
   }
 
-  /* ------------------------------------------------------------- listeners */
+  function mostrarSesionResena(usuario) {
+    $('#form-sitio-login').hidden = Boolean(usuario);
+    $('#form-resena').hidden = !usuario;
+    $('#resena-usuario').textContent = usuario ? usuario.usuario : '';
+  }
+
+  function cargarSesion() {
+    return consultar(OP_SESION_SITIO)
+      .then(function (data) {
+        mostrarSesionResena(data && data.yo ? data.yo : null);
+      })
+      .catch(function () {
+        mostrarSesionResena(null);
+      });
+  }
+
+  function iniciarSesionSitio(evento) {
+    evento.preventDefault();
+    var feedback = $('#sitio-login-feedback');
+    feedback.className = 'form-feedback';
+    feedback.textContent = 'Ingresando…';
+
+    consultar(OP_LOGIN_SITIO, {
+      usuario: $('#sitio-login-usuario').value,
+      contrasena: $('#sitio-login-password').value,
+    })
+      .then(function (data) {
+        feedback.textContent = '';
+        $('#form-sitio-login').reset();
+        mostrarSesionResena(data.login);
+      })
+      .catch(function (err) {
+        feedback.className = 'form-feedback is-error';
+        feedback.textContent = err.message || 'No pudimos iniciar sesión.';
+      });
+  }
+
+  function cerrarSesionSitio() {
+    consultar(OP_LOGOUT_SITIO)
+      .catch(function () {})
+      .then(function () {
+        mostrarSesionResena(null);
+      });
+  }
+
   function init() {
     window.__productos = {};
 
-    // Filtros
     document.querySelectorAll('.chip').forEach(function (chip) {
       chip.addEventListener('click', function () {
-        document.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('is-active'); });
+        document.querySelectorAll('.chip').forEach(function (c) {
+          c.classList.remove('is-active');
+        });
         chip.classList.add('is-active');
-        estado.tipo = chip.getAttribute('data-tipo');
+        estado.tipo = chip.getAttribute('data-tipo') || '';
         cargarProductos();
       });
     });
@@ -392,7 +468,6 @@
       temporizador = setTimeout(cargarProductos, 250);
     });
 
-    // Carrito (delegación de eventos)
     $('#productos-grid').addEventListener('click', function (e) {
       var btn = e.target.closest('.btn-agregar');
       if (!btn) return;
@@ -410,19 +485,13 @@
     });
 
     $('#form-pedido').addEventListener('submit', enviarPedido);
-    $('#form-resena').addEventListener('submit', enviarReseña);
+    $('#form-resena').addEventListener('submit', enviarResena);
+    $('#form-sitio-login').addEventListener('submit', iniciarSesionSitio);
+    $('#btn-sitio-logout').addEventListener('click', cerrarSesionSitio);
 
-    // Carga inicial
-    api(urlCatalogo()).then(function (resp) {
-      if (resp.ok) {
-        (resp.data.productos || []).forEach(function (p) { window.__productos[p.id] = p; });
-        renderProductos(resp.data.productos);
-        renderResultado(resp.data.filtros, resp.data.total);
-      } else {
-        renderErrorProductos(resp.data.error);
-      }
-    });
-    cargarReseñas();
+    cargarProductos();
+    cargarResenas();
+    cargarSesion();
     renderCarrito();
   }
 
