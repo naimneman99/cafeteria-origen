@@ -27,13 +27,25 @@ const esquemaIdPositivo = z
 
 export const esquemaCambiarEstado = z.object({
   id: esquemaIdPositivo,
-  estado: z.nativeEnum(EstadoPedido),
+  estado: z.nativeEnum(EstadoPedido, {
+    errorMap: () => ({ message: 'El estado del pedido no es válido.' }),
+  }),
 });
 
 export const esquemaFiltroPedidos = z.object({
-  mesaId: z.number().int().min(1, 'El número de mesa debe ser positivo.').nullable().optional(),
-  estado: z.nativeEnum(EstadoPedido).nullable().optional(),
-  limit: z.number().int().nullable().optional(),
+  mesaId: z
+    .number()
+    .int('El número de mesa debe ser entero.')
+    .min(1, 'El número de mesa debe ser positivo.')
+    .nullable()
+    .optional(),
+  estado: z
+    .nativeEnum(EstadoPedido, {
+      errorMap: () => ({ message: 'El estado del pedido no es válido.' }),
+    })
+    .nullable()
+    .optional(),
+  limit: z.number().int('El límite debe ser un número entero.').nullable().optional(),
 });
 
 function mapearPedido(fila: Pedido): PedidoModel {

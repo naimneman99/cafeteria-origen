@@ -44,13 +44,14 @@ function detectarTipoImagen(buf: Buffer): string | null {
   return null;
 }
 
-router.use(requiereSesion, requiereRol('admin'));
-
 /**
  * POST /api/admin/imagenes
  * Única ruta REST de negocio conservada para subida segura de imágenes del panel.
  */
-router.post('/imagenes', express.json({ limit: '4mb' }), (req, res, next) => {
+// El cuerpo se lee recién después de validar sesión y rol, con un límite propio (4 MB en base64).
+const protecciones = [requiereSesion, requiereRol('admin'), express.json({ limit: '4mb' })];
+
+router.post('/imagenes', ...protecciones, (req, res, next) => {
   try {
     const { nombre, contenidoBase64 } = req.body || {};
 

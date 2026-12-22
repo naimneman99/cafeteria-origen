@@ -27,7 +27,7 @@ export const esquemaFiltro = z
       .nonnegative('El precio máximo no puede ser negativo.')
       .nullable()
       .optional(),
-    limit: z.number().int().nullable().optional(),
+    limit: z.number().int('El límite debe ser un número entero.').nullable().optional(),
   })
   .optional()
   .nullable();

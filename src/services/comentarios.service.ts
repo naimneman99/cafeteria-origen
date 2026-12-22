@@ -2,7 +2,7 @@ import * as db from '../db';
 import { entero, texto } from '../validacion';
 import type { Comentario } from '../tipos';
 
-/** Datos de una reseña nueva, tal como llegan en el cuerpo de la petición. */
+/** Datos de una reseña nueva, antes de validarse. */
 export interface NuevoComentario {
   autor: string;
   texto: string;
@@ -39,13 +39,4 @@ export async function crear(comentario: NuevoComentario): Promise<Comentario> {
     [autor, mensaje, calificacion]
   );
   return rows[0];
-}
-
-/** Elimina un comentario. */
-export async function eliminar(id: number | string): Promise<Comentario | null> {
-  const { rows } = await db.query<Comentario>(
-    'DELETE FROM comentarios WHERE id = $1 RETURNING *',
-    [id]
-  );
-  return rows[0] || null;
 }

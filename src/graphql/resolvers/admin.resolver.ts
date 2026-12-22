@@ -20,7 +20,7 @@ const esquemaIdUsuario = z
 
 export const esquemaCambiarRol = z.object({
   usuarioId: esquemaIdUsuario,
-  rol: z.nativeEnum(Rol),
+  rol: z.nativeEnum(Rol, { errorMap: () => ({ message: 'El rol no es válido.' }) }),
 });
 
 // Fecha ISO 8601 real: AAAA-MM-DD, opcionalmente con hora (THH:MM[:SS[.mmm]] y zona Z o ±HH:MM).

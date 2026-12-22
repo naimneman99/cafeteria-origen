@@ -33,7 +33,7 @@ const esquemaItemInput = z.object({
 
 export const esquemaNuevoPedido = z.object({
   mesaId: z
-    .number()
+    .number({ invalid_type_error: 'El número de mesa debe ser un número.' })
     .int('El número de mesa debe ser entero.')
     .min(1, 'El número de mesa debe ser positivo.')
     .nullable()

@@ -5,7 +5,7 @@
 - **Servidor:** Express 4 + Apollo Server 4 (`@apollo/server`, `expressMiddleware`) + `graphql` 16 en `POST /graphql` (mutaciones prohibidas por `GET`).
 - **Contrato y tipos:** `src/graphql/schema.graphql` es la única fuente de verdad; `npm run codegen` genera los tipos estrictos en `src/graphql/generated/types.ts`.
 - **Capas:** resolvers delgados en `src/graphql/resolvers/` (validan entrada con Zod, verifican rol y delegan a `src/services/` y `src/graphql/loaders.ts` con DataLoader). La lógica de negocio (`calcularPrecio()`, totales, hash bcrypt) nunca se mueve a los resolvers.
-- **Rutas REST conservadas:** únicamente `GET /api/salud` (healthcheck Docker) y `POST /api/admin/imagenes` (subida segura de imágenes con validaciones de extensión, tamaño y firma mágica).
+- **Rutas REST conservadas:** únicamente `GET /api/salud` (healthcheck Docker), `POST /api/admin/imagenes` (subida segura de imágenes con validaciones de extensión, tamaño y firma mágica) y `GET /api/csrf-token` (token que exige esa subida).
 - **Testing:** Vitest (`npm test` con PostgreSQL en memoria `pg-mem`, sin requerir Docker), `npm run test:seguridad`, `npm run check:security` y Playwright (`npm run test:e2e`).
 
 ## 2. Flujo Obligatorio SDD → TDD (OpenSpec)

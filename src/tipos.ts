@@ -99,6 +99,8 @@ export interface Comentario {
 /** Error con código de estado HTTP opcional. */
 export interface ErrorHttp extends Error {
   status?: number;
+  /** Motivo que informa el parser de Express (por ejemplo, entity.too.large). */
+  type?: string;
 }
 
 /**
