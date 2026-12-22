@@ -112,11 +112,21 @@ export function validarBatchingHttp(cuerpo: unknown): { ok: true } | { ok: false
 
 const CAMPOS_LISTA_COSTOSOS = new Set(['productos', 'pedidos', 'resenas', 'items', 'reportePorOrigen', 'usuarios']);
 
+interface PesoSeleccion {
+  alias: number;
+  costo: number;
+}
+
+/**
+ * Suma alias y costo de la selección de `nodo`. Cada uso de un fragmento suma completo,
+ * pero el fragmento se recorre una sola vez (`porFragmento`): sin eso, fragmentos que se
+ * usan dos veces en cadena duplican el trabajo en cada eslabón.
+ */
 function analizarOperacionAst(
   nodo: ASTNode,
   fragmentos: Record<string, ASTNode>,
-  visitados: Set<string>
-): { alias: number; costo: number } {
+  porFragmento: Map<string, PesoSeleccion>
+): PesoSeleccion {
   if (!('selectionSet' in nodo) || !nodo.selectionSet) {
     return { alias: 0, costo: 0 };
   }
@@ -129,24 +139,25 @@ function analizarOperacionAst(
       if (sel.alias) alias += 1;
       const nombreCampo = sel.name.value;
       const pesoBase = CAMPOS_LISTA_COSTOSOS.has(nombreCampo) ? 8 : 1;
-      const hijos = analizarOperacionAst(sel, fragmentos, visitados);
+      const hijos = analizarOperacionAst(sel, fragmentos, porFragmento);
       alias += hijos.alias;
       costo += pesoBase + (CAMPOS_LISTA_COSTOSOS.has(nombreCampo) ? hijos.costo * 2 : hijos.costo);
     } else if (sel.kind === Kind.INLINE_FRAGMENT) {
-      const hijos = analizarOperacionAst(sel, fragmentos, visitados);
+      const hijos = analizarOperacionAst(sel, fragmentos, porFragmento);
       alias += hijos.alias;
       costo += hijos.costo;
     } else if (sel.kind === Kind.FRAGMENT_SPREAD) {
       const nombre = sel.name.value;
-      if (visitados.has(nombre)) continue;
       const frag = fragmentos[nombre];
-      if (frag) {
-        const nuevo = new Set(visitados);
-        nuevo.add(nombre);
-        const hijos = analizarOperacionAst(frag, fragmentos, nuevo);
-        alias += hijos.alias;
-        costo += hijos.costo;
+      if (!frag) continue;
+      let hijos = porFragmento.get(nombre);
+      if (!hijos) {
+        porFragmento.set(nombre, { alias: 0, costo: 0 }); // corta los ciclos, que rechaza la validación estándar
+        hijos = analizarOperacionAst(frag, fragmentos, porFragmento);
+        porFragmento.set(nombre, hijos);
       }
+      alias += hijos.alias;
+      costo += hijos.costo;
     }
   }
 
@@ -169,9 +180,10 @@ export function reglaLimitesAliasYCosto(
         }
       }
 
+      const porFragmento = new Map<string, PesoSeleccion>();
       for (const def of documento.definitions) {
         if (def.kind === Kind.OPERATION_DEFINITION) {
-          const { alias, costo } = analizarOperacionAst(def, fragmentos, new Set());
+          const { alias, costo } = analizarOperacionAst(def, fragmentos, porFragmento);
           if (alias > maxAlias) {
             context.reportError(
               new GraphQLError(
