@@ -65,15 +65,23 @@ Además de las del panel, `master` expone otras rutas de administración y repor
 # con la app levantada y los usuarios sembrados
 BASE_URL=http://localhost:3000 API=rest ADMIN_USUARIO=admin ADMIN_CONTRASENA=... \
   node docs/mediciones/medir-peticiones.mjs panel menu pedido
+
+# la barra solo existe en GraphQL y se mide después del login
+BASE_URL=http://localhost:3000 API=graphql BARRA_USUARIO=barista BARRA_CONTRASENA=... \
+  node docs/mediciones/medir-peticiones.mjs barra
 ```
 
-Medido el 2026-12-21, con una base PostgreSQL 16 vacía y la semilla de `inicializar.ts`. El panel GraphQL se midió sobre `develop` con los PRs #29, #30, #31 y #33 mergeados en local (el panel necesita el `login` de la 09 y las operaciones de la 10).
+Medido el 2026-12-21, con una base PostgreSQL 16 vacía y la semilla de `inicializar.ts`. El panel GraphQL se midió sobre `develop` con los PRs #29, #30, #31 y #33 mergeados en local (el panel necesita el `login` de la 09 y las operaciones de la 10). El menú y el pedido GraphQL se midieron sobre `develop` con la 05 (#26) ya mergeada, y la barra sobre ese mismo `develop` con el #29 mergeado en local, porque también necesita el `login`.
 
 | Pantalla | REST (TP4) | GraphQL (TP final) | Captura y detalle |
 | --- | --- | --- | --- |
 | Pantalla de pedidos del panel (`admin.html` después del login) | **11**: token CSRF, login, `pedidos`, `productos`, `admin/usuarios` y 6 llamadas a `reportes/*` (dos repetidas) | **5**: `IniciarSesionPanel`, `ListarPedidosPanel`, `ListarUsuariosAdmin`, `ListarProductosPanel`, `ConsultarReportePorOrigen` | `panel-rest.png` / `.json`, `panel-graphql.png` / `.json` |
-| Enviar un pedido desde el sitio | **2**: token CSRF + `POST /api/pedidos` (*) | _pendiente_: el sitio en GraphQL llega con la 05 (#26) | `pedido-rest.png` / `.json` |
-| Menú del sitio | **2**: `productos` + `comentarios` | _pendiente_: llega con la 05 (#26) | `menu-rest.png` / `.json` |
-| Cola de la barra (`barra.html`) | no existía | _pendiente_: llega con la 05 (#26) | — |
+| Enviar un pedido desde el sitio | **2**: token CSRF + `POST /api/pedidos` (*) | **1**: `CrearPedido` | `pedido-rest.png` / `.json`, `pedido-graphql.png` / `.json` |
+| Menú del sitio | **2**: `productos` + `comentarios` | **3**: `ListarProductosMenu`, `ListarResenasPublicas` y `SesionSitio` (**) | `menu-rest.png` / `.json`, `menu-graphql.png` / `.json` |
+| Cola de la barra (`barra.html` después del login) | no existía | **2**: `LoginBarra` + `ObtenerColaBarra` (***) | `barra-graphql.png` / `.json` |
 
 (*) En `master` el `POST /api/pedidos` que manda el sitio responde **400** ("El campo items[0].productoId tiene que ser un número entero."): `app.js` toma el id del atributo `data-id` como texto y la API REST exige un entero. La cantidad de peticiones no cambia, pero en el TP4 el pedido desde el sitio no se podía enviar.
+
+(**) El menú hace una petición **más** que en REST: el sitio ahora consulta la sesión (`SesionSitio`) para decidir si muestra el login o el formulario de reseñas. Productos y reseñas siguen siendo dos operaciones separadas; se podrían pedir juntas en una sola consulta, pero el sitio no lo hace.
+
+(***) La cola completa (pendientes y en preparación, con mesa e ítems) llega en una sola petición, `ObtenerColaBarra`, que se repite cada 10 segundos. Al abrir la página, antes del login, se hace además una consulta de sesión (`SesionBarra`).

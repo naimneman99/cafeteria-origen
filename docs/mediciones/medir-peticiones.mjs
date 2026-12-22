@@ -5,7 +5,8 @@
 //     node docs/mediciones/medir-peticiones.mjs panel menu pedido
 //
 // API es "rest" (master, TP4) o "graphql" (develop, TP final) y solo se usa para nombrar los archivos.
-// Escenarios: panel (admin.html después del login), menu (index.html), pedido (enviar un pedido), barra.
+// Escenarios: panel (admin.html después del login), menu (index.html), pedido (enviar un pedido),
+// barra (barra.html después del login; usa BARRA_USUARIO y BARRA_CONTRASENA).
 import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -83,8 +84,12 @@ const ESCENARIOS = {
     await page.waitForLoadState('networkidle');
   },
   async barra(page, reg) {
-    reg.empezar();
     await page.goto(`${BASE_URL}/barra.html`, { waitUntil: 'networkidle' });
+    await page.fill('#barra-login-usuario', requerida('BARRA_USUARIO'));
+    await page.fill('#barra-login-password', requerida('BARRA_CONTRASENA'));
+    reg.empezar();
+    await page.click('#form-barra-login button[type="submit"]');
+    await page.waitForLoadState('networkidle');
   },
 };
 
