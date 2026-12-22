@@ -1,0 +1,13 @@
+# Tasks
+
+## 1. Tests en rojo (commit `test`)
+
+- [x] 1.1 CA-5 → `tests/seguridad-abuso.test.ts`: cadena de 12 fragmentos y conteo de lecturas
+
+## 2. Implementación (commit `feat`)
+
+- [x] 2.1 Memoizar por fragmento en `src/graphql/seguridad-abuso.ts` — cubre CA-5 (`tests/seguridad-abuso.test.ts`)
+
+## 3. Cierre
+
+- [x] 3.1 `npm run verificar` en verde y `npx openspec archive costo-fragmentos --yes`

@@ -193,7 +193,7 @@ export function registrarRutaGraphQL(
 
       const resultadoBatch = validarBatchingHttp(req.body);
       if (!resultadoBatch.ok) {
-        res.status(400).json({
+        res.status(429).json({
           data: null,
           errors: [
             {
