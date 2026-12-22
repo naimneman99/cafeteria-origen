@@ -1,4 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  buildSchema,
+  Kind,
+  parse,
+  TypeInfo,
+  ValidationContext,
+  type DocumentNode,
+  type GraphQLError,
+  type ValidationRule,
+} from 'graphql';
 import request from 'supertest';
 import * as catalogoService from '../src/services/catalogo.service';
 import * as pedidosService from '../src/services/pedidos.service';
@@ -9,6 +19,43 @@ import {
   postGraphQL,
   prepararSemillaTest,
 } from './graphql-helpers';
+import { reglaLimitesAliasYCosto } from '../src/graphql/seguridad-abuso';
+
+/** Cadena de fragmentos donde cada uno usa dos veces al siguiente, con un contador de lecturas de su selección. */
+function cadenaDeFragmentos(cantidad: number): { documento: DocumentNode; lecturas: () => number } {
+  const partes = ['query Cadena { ...F0 ...F0 }'];
+  for (let i = 0; i < cantidad; i++) {
+    const cuerpo = i === cantidad - 1 ? 'yo { id }' : `...F${i + 1} ...F${i + 1}`;
+    partes.push(`fragment F${i} on Query { ${cuerpo} }`);
+  }
+  const documento = parse(partes.join('\n'));
+  let lecturas = 0;
+  for (const def of documento.definitions) {
+    if (def.kind !== Kind.FRAGMENT_DEFINITION) continue;
+    const seleccion = def.selectionSet;
+    Object.defineProperty(def, 'selectionSet', {
+      get: () => {
+        lecturas += 1;
+        return seleccion;
+      },
+    });
+  }
+  return { documento, lecturas: () => lecturas };
+}
+
+/** Ejecuta la regla sola sobre el documento y devuelve los errores que reporta. */
+function aplicarRegla(regla: ValidationRule, documento: DocumentNode): GraphQLError[] {
+  const errores: GraphQLError[] = [];
+  const contexto = new ValidationContext(
+    buildSchema('type Query { ok: Boolean }'),
+    documento,
+    new TypeInfo(buildSchema('type Query { ok: Boolean }')),
+    (error) => errores.push(error)
+  );
+  const visitante = regla(contexto) as { Document: (nodo: DocumentNode) => void };
+  visitante.Document(documento);
+  return errores;
+}
 
 describe('Seguridad GraphQL · Abuso y autorización por campo (Fallas 26, 28, 29 y 30)', () => {
   beforeEach(async () => {
@@ -129,5 +176,17 @@ describe('Seguridad GraphQL · Abuso y autorización por campo (Fallas 26, 28, 2
       contextoPorRol('cliente')
     );
     expect(escaladaCliente.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+  });
+
+  it('CA-5 (Falla 28): recorre cada fragmento una sola vez y suma su costo por cada uso', () => {
+    const CANTIDAD = 12;
+    const { documento, lecturas } = cadenaDeFragmentos(CANTIDAD);
+
+    const errores = aplicarRegla(reglaLimitesAliasYCosto(), documento);
+
+    // Recorrido repetido: 2^12 pasadas por el último fragmento. Una sola vez: pocas lecturas por fragmento.
+    expect(lecturas()).toBeLessThanOrEqual(CANTIDAD * 4);
+    expect(errores[0]?.message).toMatch(/costo máximo/i);
+    expect(errores[0]?.extensions?.code).toBe('TOO_MANY_REQUESTS');
   });
 });
