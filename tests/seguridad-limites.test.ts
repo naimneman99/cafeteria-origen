@@ -1,10 +1,57 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  buildSchema,
+  Kind,
+  parse,
+  TypeInfo,
+  ValidationContext,
+  type DocumentNode,
+  type GraphQLError,
+  type ValidationRule,
+} from 'graphql';
 import request from 'supertest';
 import {
   crearAplicacion,
   postGraphQL,
   prepararSemillaTest,
 } from './graphql-helpers';
+import { reglaLimiteProfundidad } from '../src/graphql/seguridad-limites';
+
+/** Cadena de fragmentos donde cada uno usa dos veces al siguiente, con un contador de lecturas de su selección. */
+function cadenaDeFragmentos(cantidad: number): { documento: DocumentNode; lecturas: () => number } {
+  const partes = ['query Cadena { ...F0 ...F0 }'];
+  for (let i = 0; i < cantidad; i++) {
+    const cuerpo = i === cantidad - 1 ? 'yo { id }' : `...F${i + 1} ...F${i + 1}`;
+    partes.push(`fragment F${i} on Query { ${cuerpo} }`);
+  }
+  const documento = parse(partes.join('\n'));
+  let lecturas = 0;
+  for (const def of documento.definitions) {
+    if (def.kind !== Kind.FRAGMENT_DEFINITION) continue;
+    const seleccion = def.selectionSet;
+    Object.defineProperty(def, 'selectionSet', {
+      get: () => {
+        lecturas += 1;
+        return seleccion;
+      },
+    });
+  }
+  return { documento, lecturas: () => lecturas };
+}
+
+/** Ejecuta la regla sola sobre el documento y devuelve los errores que reporta. */
+function aplicarRegla(regla: ValidationRule, documento: DocumentNode): GraphQLError[] {
+  const errores: GraphQLError[] = [];
+  const contexto = new ValidationContext(
+    buildSchema('type Query { ok: Boolean }'),
+    documento,
+    new TypeInfo(buildSchema('type Query { ok: Boolean }')),
+    (error) => errores.push(error)
+  );
+  const visitante = regla(contexto) as { Document: (nodo: DocumentNode) => void };
+  visitante.Document(documento);
+  return errores;
+}
 
 describe('Seguridad GraphQL · Límites y producción (Fallas 25, 27, 31 y 32)', () => {
   const appProduccion = crearAplicacion({ nodeEnv: 'production' });
@@ -72,6 +119,24 @@ describe('Seguridad GraphQL · Límites y producción (Fallas 25, 27, 31 y 32)',
       });
 
     expect(res.status).toBe(413);
+    expect(res.body.errors?.[0]?.extensions?.code).toBe('BAD_USER_INPUT');
+  });
+
+  it('CA-5 (Falla 27): recorre cada fragmento una sola vez aunque se use repetido', async () => {
+    const CANTIDAD = 12;
+    const { documento, lecturas } = cadenaDeFragmentos(CANTIDAD);
+
+    aplicarRegla(reglaLimiteProfundidad(), documento);
+
+    // Recorrido repetido: 2^12 pasadas por el último fragmento. Una sola vez: pocas lecturas por fragmento.
+    expect(lecturas()).toBeLessThanOrEqual(CANTIDAD * 4);
+
+    const res = await postGraphQL(`
+      query ProfundaConFragmentos { pedido(id: "1") { ...Nivel1 } }
+      fragment Nivel1 on Pedido { mesa { pedidos { ...Nivel2 } } }
+      fragment Nivel2 on Pedido { mesa { pedidos { mesa { pedidos { id } } } } }
+    `);
+    expect(res.body.errors?.[0]?.message).toMatch(/profundidad máxima/i);
     expect(res.body.errors?.[0]?.extensions?.code).toBe('BAD_USER_INPUT');
   });
 });
