@@ -1,10 +1,10 @@
 # Seguridad en GraphQL — Análisis y Mitigación de las Fallas 25 a 32
 
-Este documento continúa la numeración del TP4 (fallas 1 a 24) y registra, para cada falla, cómo observarla a mano en `http://localhost:8080/graphql` (siempre en localhost), lo que respondió el servidor antes y después de corregirla, la defensa aplicada en el servidor y la cobertura automatizada en `npm run test:seguridad`.
+Este documento continúa la numeración del TP4 (fallas 1 a 24) y registra, para cada falla, cómo observarla en `http://localhost:8080/graphql` (siempre en localhost), lo que respondió el servidor antes y después de corregirla, la defensa aplicada en el servidor y la cobertura automatizada en `npm run test:seguridad`.
 
 > **Cómo levantarlo:** `docker compose up -d --build` sirve la app en `http://localhost:8080` con `NODE_ENV: development`. Las consultas se mandan por `POST` con `curl`: `GET /graphql` responde `405` en cualquier entorno, así que Apollo Sandbox no se abre desde esa URL. Para observar el comportamiento de producción se cambia esa línea en `docker-compose.yml` a `production` y se vuelve a levantar.
 >
-> **De dónde salen las respuestas:** se obtuvieron el 2026-12-21 en localhost, con un script que mandó una vez cada petición con `curl` a la app corriendo con Node y una base PostgreSQL 16 vacía con la semilla de `inicializar.ts` y un pedido en la mesa 4. «Antes» es `develop` con el login de la rama 09 y las defensas todavía sin implementar; «después» es con las ramas 07 y 13, y se volvió a comprobar el 2026-12-22 sobre `develop` con todo mergeado. Las respuestas largas están recortadas con `…`.
+> **De dónde salen las respuestas:** el 2026-12-22, el agente (Claude Code) mandó cada petición por separado con `curl`, en localhost, a la app corriendo con Node y una base PostgreSQL 16 con la semilla de `inicializar.ts` y un pedido en la mesa 4. «Antes» es `develop` en el commit `b7153bd`, con el login de la rama 09 y sin las defensas; «después» es `develop` en `0c00b2a`, con las ramas 07 y 13 mergeadas. Las respuestas largas están recortadas con `…`.
 >
 > **Consultas con sesión:** hacer primero la mutación `login` con `curl -c cookies.txt …` y agregar `-b cookies.txt` a las siguientes.
 
@@ -13,7 +13,7 @@ Este documento continúa la numeración del TP4 (fallas 1 a 24) y registra, para
 ## Falla 25 · Introspección abierta en producción
 
 - **Qué es:** GraphQL incluye por defecto las meta-consultas `__schema` y `__type`. Si quedan habilitadas en producción (junto con Apollo Sandbox o Playground), cualquier visitante descarga el contrato completo, descubriendo mutaciones administrativas internas (`cambiarRol`, `probarConexion`) y sus argumentos exactos.
-- **Cómo se observó (localhost):** con Docker en producción (poner `NODE_ENV: production` en `docker-compose.yml` y correr `docker compose up -d --build`), enviar a mano `curl -s http://localhost:8080/graphql -H "Content-Type: application/json" -d '{"query":"query Espiar { __schema { types { name } } }"}'` y abrir `http://localhost:8080/graphql` en el navegador para ver si aparece Sandbox. Volver a `NODE_ENV: development` (el valor del repo) y repetir para comparar.
+- **Cómo se observó (localhost):** con Docker en producción (poner `NODE_ENV: production` en `docker-compose.yml` y correr `docker compose up -d --build`), enviar `curl -s http://localhost:8080/graphql -H "Content-Type: application/json" -d '{"query":"query Espiar { __schema { types { name } } }"}'` y abrir `http://localhost:8080/graphql` en el navegador para ver si aparece Sandbox. Volver a `NODE_ENV: development` (el valor del repo) y repetir para comparar.
   - **Antes de la corrección:** en producción, HTTP `200` con el esquema completo: `{"data":{"__schema":{"types":[{"name":"TipoProducto"},{"name":"EstadoPedido"},{"name":"Rol"},…]}}}`, igual que en desarrollo. En el navegador no aparece Sandbox: `GET /graphql` ya respondía `405`.
   - **Después de la corrección:** en producción, HTTP `400`: `GraphQL introspection is not allowed by Apollo Server, but the query contained __schema or __type…` (`GRAPHQL_VALIDATION_FAILED`). En desarrollo la introspección sigue respondiendo `200`. El navegador sigue recibiendo `405` en los dos entornos.
 - **Cómo se corrigió:** en `src/graphql/seguridad-limites.ts` (`introspeccionHabilitada`) y `src/graphql/servidor.ts` se configuró `introspection: nodeEnv !== 'production'` y se registró `ApolloServerPluginLandingPageDisabled()` cuando `NODE_ENV=production`.
@@ -64,7 +64,7 @@ Este documento continúa la numeración del TP4 (fallas 1 a 24) y registra, para
 ## Falla 29 · Batching HTTP sin límite
 
 - **Qué es:** cuando el servidor acepta arreglos JSON `[{ query }, { query }, ...]` en un único `POST /graphql`, un atacante puede empaquetar 500 operaciones independientes en una sola petición HTTP para amplificar consumo o evadir controles perimetrales.
-- **Cómo se observó (localhost):** enviar a mano un arreglo JSON de 6 operaciones en un solo POST: `curl -s http://localhost:8080/graphql -H "Content-Type: application/json" -d '[{"query":"query A { yo { id } }"}, … ×6]'` y comparar con uno de 5.
+- **Cómo se observó (localhost):** enviar un arreglo JSON de 6 operaciones en un solo POST: `curl -s http://localhost:8080/graphql -H "Content-Type: application/json" -d '[{"query":"query A { yo { id } }"}, … ×6]'` y comparar con uno de 5.
   - **Antes de la corrección:** HTTP `200`: el lote de 6 se ejecutó completo y devolvió seis resultados `{"data":{"yo":null}}`.
   - **Después de la corrección:** el lote de 6, HTTP `429`: `No se permiten más de 5 operaciones por petición.` (`TOO_MANY_REQUESTS`). El de 5 sigue respondiendo `200` con los cinco resultados.
 - **Cómo se corrigió:** en `src/graphql/seguridad-abuso.ts` (`validarBatchingHttp`) y en el middleware previo de `src/graphql/servidor.ts` se inspecciona `Array.isArray(req.body)` y se rechaza inmediatamente con HTTP `429` y `extensions.code = "TOO_MANY_REQUESTS"` cualquier lote con más de `5` operaciones.
@@ -100,7 +100,7 @@ Este documento continúa la numeración del TP4 (fallas 1 a 24) y registra, para
 ## Falla 32 · Tamaño de petición sin límite
 
 - **Qué es:** un documento GraphQL o un objeto `variables` de varios megabytes satura la memoria y bloquea el *event loop* de Node.js durante el parseo JSON y el parseo léxico/sintáctico de `graphql`.
-- **Cómo se observó (localhost):** generar un body de unos 200 KB a mano (una consulta chica precedida por un comentario `#` muy largo), guardarlo en un archivo y enviarlo con `curl --data-binary @archivo.json`.
+- **Cómo se observó (localhost):** generar un body de unos 200 KB (una consulta chica precedida por un comentario `#` muy largo), guardarlo en un archivo y enviarlo con `curl --data-binary @archivo.json`.
   - **Antes de la corrección:** HTTP `200` con `{"data":{"yo":null}}`: el servidor aceptó y procesó el cuerpo de 200 KB (el límite era de 5 MB).
   - **Después de la corrección:** HTTP `413`: `El cuerpo de la petición supera el límite máximo permitido (100 KB).` (`BAD_USER_INPUT`).
 - **Cómo se corrigió:** en `src/graphql/servidor.ts` se montó un parser dedicado `express.json({ limit: '100kb' })` exclusivamente sobre `/graphql` (independiente del límite de 4 MB reservado solo a `POST /api/admin/imagenes`), respondiendo HTTP `413` con `BAD_USER_INPUT` ante excesos.
