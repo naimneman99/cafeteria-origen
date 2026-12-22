@@ -9,35 +9,40 @@ import {
 export const MAX_PROFUNDIDAD_GRAPHQL = 6;
 export const LIMITE_BODY_GRAPHQL = '100kb';
 
+/**
+ * Niveles que suma la selección de `nodo`. `porFragmento` guarda el resultado de cada
+ * fragmento para recorrerlo una sola vez: sin eso, fragmentos que se usan dos veces en
+ * cadena duplican el trabajo en cada eslabón.
+ */
 function calcularProfundidadSeleccion(
   nodo: ASTNode,
   fragmentos: Record<string, ASTNode>,
-  visitados: Set<string>,
-  actual: number
+  porFragmento: Map<string, number>
 ): number {
   if (!('selectionSet' in nodo) || !nodo.selectionSet) {
-    return actual;
+    return 0;
   }
 
-  let max = actual;
+  let max = 0;
   for (const seleccion of nodo.selectionSet.selections) {
     if (seleccion.kind === Kind.FIELD) {
       if (seleccion.name.value.startsWith('__')) continue;
-      const sub = calcularProfundidadSeleccion(seleccion, fragmentos, visitados, actual + 1);
+      const sub = 1 + calcularProfundidadSeleccion(seleccion, fragmentos, porFragmento);
       if (sub > max) max = sub;
     } else if (seleccion.kind === Kind.INLINE_FRAGMENT) {
-      const sub = calcularProfundidadSeleccion(seleccion, fragmentos, visitados, actual);
+      const sub = calcularProfundidadSeleccion(seleccion, fragmentos, porFragmento);
       if (sub > max) max = sub;
     } else if (seleccion.kind === Kind.FRAGMENT_SPREAD) {
       const nombre = seleccion.name.value;
-      if (visitados.has(nombre)) continue;
       const frag = fragmentos[nombre];
-      if (frag) {
-        const nuevoSet = new Set(visitados);
-        nuevoSet.add(nombre);
-        const sub = calcularProfundidadSeleccion(frag, fragmentos, nuevoSet, actual);
-        if (sub > max) max = sub;
+      if (!frag) continue;
+      let sub = porFragmento.get(nombre);
+      if (sub === undefined) {
+        porFragmento.set(nombre, 0); // corta los ciclos, que rechaza la validación estándar
+        sub = calcularProfundidadSeleccion(frag, fragmentos, porFragmento);
+        porFragmento.set(nombre, sub);
       }
+      if (sub > max) max = sub;
     }
   }
   return max;
@@ -56,9 +61,10 @@ export function reglaLimiteProfundidad(maxProfundidad = MAX_PROFUNDIDAD_GRAPHQL)
         }
       }
 
+      const porFragmento = new Map<string, number>();
       for (const def of documento.definitions) {
         if (def.kind === Kind.OPERATION_DEFINITION) {
-          const profundidad = calcularProfundidadSeleccion(def, fragmentos, new Set(), 0);
+          const profundidad = calcularProfundidadSeleccion(def, fragmentos, porFragmento);
           if (profundidad > maxProfundidad) {
             context.reportError(
               new GraphQLError(
