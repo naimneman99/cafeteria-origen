@@ -10,8 +10,8 @@ La aplicación MUST NOT responder las rutas REST del TP4 y MUST conservar solo `
 
 #### Scenario: CA-2 rutas conservadas
 - **GIVEN** (Dado) la aplicación levantada
-- **WHEN** (Cuando) se consulta la salud y se sube una imagen sin sesión y con otro rol (ambos con token válido), sin token, con token que no coincide, desde otro `Origin`, con extensión o firma inválidas, de más de 2 MB, con nombre `../../x.png` y una válida de 1,9 MB
-- **THEN** (Entonces) la salud responde 200; sin sesión 401; rol, token u `Origin` incorrectos 403; extensión, firma o tamaño inválidos 400 con mensaje en castellano; `../../x.png` se guarda con nombre aleatorio dentro de `uploads`; y la de 1,9 MB responde 200
+- **WHEN** (Cuando) se consulta la salud y se sube una imagen sin sesión y con otro rol (ambos con token válido), sin token, con token que no coincide, desde otro `Origin`, con extensión o firma inválidas, de más de 2 MB, de 3 MB o más, con nombre `../../x.png` y una válida de 1,9 MB
+- **THEN** (Entonces) la salud responde 200; sin sesión 401; rol, token u `Origin` incorrectos 403; extensión, firma o tamaño inválidos 400; si el cuerpo supera el límite del parser (imágenes de 3 MB o más) 413; los dos con mensaje en castellano; `../../x.png` se guarda con nombre aleatorio dentro de `uploads`; y la de 1,9 MB responde 200
 
 ### Requirement: Verificación de seguridad sobre GraphQL
 `check:security` MUST pasar todos sus controles críticos sin depender de las rutas eliminadas.

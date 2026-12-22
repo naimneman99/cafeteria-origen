@@ -15,7 +15,7 @@
 - [ ] 2.1 Quitar routers y lo que quede sin uso — cubre CA-1, CA-2 (`tests/seguridad-cierre-rest.test.ts`)
 - [ ] 2.5 Parser de imágenes y permisos a nivel de ruta — cubre CA-2 (`tests/seguridad-cierre-rest.test.ts`)
 - [ ] 2.6 Mensajes de Zod en castellano — cubre CA-8 (`tests/unit/validaciones.test.ts`)
-- [ ] 2.7 `tsconfig.json` y `AGENTS.md`
+- [ ] 2.7 `tsconfig.json`, `AGENTS.md` y `vitest.seguridad.config.ts` sin `passWithNoTests`
 - [ ] 2.2 Reapuntar `scripts/check-security.ts` — cubre CA-3 (`tests/seguridad-cierre-rest.test.ts`)
 - [ ] 2.3 Borrar los tests `node:test` y sus helpers, y limpiar las exclusiones de Vitest — cubre CA-4 (`tests/seguridad-tp4.test.ts`)
 - [ ] 2.4 README: cómo levantar y probar, esquema, ejemplos y OpenSpec

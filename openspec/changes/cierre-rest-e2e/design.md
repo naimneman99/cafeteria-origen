@@ -12,6 +12,7 @@ Los resolvers ya llaman a los mismos servicios que las rutas REST. El cierre es 
 - `GET /api/csrf-token` se conserva como apoyo de la subida de imágenes; el PR lo justifica y ajusta `AGENTS.md`.
 - Los mensajes de Zod que hoy salen en inglés (`mesaId`, `limit`, `rol`) pasan a castellano.
 - `e2e/` y `playwright.config.ts` entran en `tsconfig.json`; Playwright corre con un solo worker porque `resetear` es global, y las subidas de test usan un `UPLOADS_DIR` temporal.
+- `vitest.seguridad.config.ts` deja de usar `passWithNoTests`.
 - E2E con la app real sobre `pg-mem` y `NODE_ENV=test`, sin Docker ni `.env`. Cada test llama a `resetear` y `sembrar` antes de empezar.
 - Descartado: E2E contra Docker y PostgreSQL, porque agrega secretos locales y tiempo sin probar nada distinto de la interfaz.
 - Para los unitarios se exportan los esquemas Zod existentes en el commit `test`, sin cambiar su comportamiento.
@@ -33,10 +34,16 @@ El test de «no se conecta como superusuario» no se puede correr en `pg-mem`: s
 
 Cambiar contraseña y el diagnóstico se borran junto con su función. El PR repite esta justificación.
 
+## Imágenes demasiado grandes
+
+Hasta donde alcanza el parser (cuerpo de 4 MB) la ruta responde 400. Por encima corta el parser y se responde 413. Los dos mensajes van en castellano.
+
 ## Controles de `check:security`
 
 | Control | Pasa a mirar |
 | --- | --- |
+| `AUTH-04` | `verificarCupoIntentoLogin` en `src/graphql/seguridad-abuso.ts` |
+| `CSRF-04` | además de `imagenes.routes.ts`, que `src/graphql/servidor.ts` rechace `GET /graphql` |
 | `AUTH-11`, `AUTH-12` | `src/graphql/resolvers/sesion.resolver.ts` |
 | `AUTH-14`, `AUTH-15` | `src/graphql/resolvers/admin.resolver.ts` |
 | `VAL-04`, `VAL-05` | `src/routes/imagenes.routes.ts` |
@@ -52,7 +59,7 @@ Si un patrón no aplica al código nuevo, se cambia por uno igual de estricto y 
 | Caso | Respuesta | Criterio |
 | --- | --- | --- |
 | Ruta REST eliminada | HTTP 404 con token CSRF; sin token, 403 en POST, PUT, PATCH y DELETE | CA-1 |
-| Imagen sin sesión, sin rol, sin token o inválida | 401, 403, 403 o 400, en ese orden | CA-2 |
+| Imagen sin sesión, sin rol, sin token o inválida | 401, 403, 403, 400 o 413, en ese orden | CA-2 |
 
 ## Risks / Trade-offs
 
