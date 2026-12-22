@@ -18,9 +18,9 @@ const esquemaIdUsuario = z
   .transform((v) => Number(v))
   .refine((n) => n >= 1 && n <= 2_147_483_647, 'El identificador de usuario está fuera de rango.');
 
-const esquemaCambiarRol = z.object({
+export const esquemaCambiarRol = z.object({
   usuarioId: esquemaIdUsuario,
-  rol: z.nativeEnum(Rol),
+  rol: z.nativeEnum(Rol, { errorMap: () => ({ message: 'El rol no es válido.' }) }),
 });
 
 // Fecha ISO 8601 real: AAAA-MM-DD, opcionalmente con hora (THH:MM[:SS[.mmm]] y zona Z o ±HH:MM).
@@ -61,7 +61,7 @@ const esquemaRangoFechas = z
     'La fecha inicial no puede ser posterior a la fecha final.'
   );
 
-const esquemaHost = z.object({
+export const esquemaHost = z.object({
   host: z
     .string({ required_error: 'El host es obligatorio.' })
     .trim()

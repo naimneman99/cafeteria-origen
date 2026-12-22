@@ -96,7 +96,7 @@ function testNombraCriterio(rutaTest: string, criterio: string): boolean {
   const absoluta = path.join(RAIZ, rutaTest);
   if (!fs.existsSync(absoluta)) return false;
   const codigo = fs.readFileSync(absoluta, 'utf8');
-  const patron = new RegExp(`\\b(?:it|test)\\(\\s*['"\`]${criterio}\\b`);
+  const patron = new RegExp(`\\b(?:it|test)(?:\\.each\\([^()]*\\))?\\(\\s*['"\`]${criterio}\\b`);
   return patron.test(codigo);
 }
 

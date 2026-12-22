@@ -16,7 +16,7 @@ const esquemaIdPositivo = z
   .transform((v) => Number(v))
   .refine((n) => n >= 1 && n <= 2_147_483_647, 'El identificador está fuera de rango.');
 
-const esquemaFiltro = z
+export const esquemaFiltro = z
   .object({
     tipo: z.nativeEnum(TipoProducto).nullable().optional(),
     origen: z.string().trim().max(40, 'El origen es demasiado largo.').nullable().optional(),
@@ -27,7 +27,7 @@ const esquemaFiltro = z
       .nonnegative('El precio máximo no puede ser negativo.')
       .nullable()
       .optional(),
-    limit: z.number().int().nullable().optional(),
+    limit: z.number().int('El límite debe ser un número entero.').nullable().optional(),
   })
   .optional()
   .nullable();

@@ -6,7 +6,7 @@ import type { MutationResolvers, QueryResolvers, ResenaResolvers } from '../gene
 import type { ResenaModel } from '../modelos';
 import { resolverLimitePaginacion } from '../seguridad-abuso';
 
-const esquemaCrearResena = z.object({
+export const esquemaCrearResena = z.object({
   texto: z
     .string({ required_error: 'El texto de la reseña es obligatorio.' })
     .trim()

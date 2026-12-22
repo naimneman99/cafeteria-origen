@@ -58,7 +58,7 @@ export async function listar(): Promise<UsuarioPublico[]> {
 
 /**
  * Actualiza un usuario. Si llega una contraseña, se guarda su hash.
- * Solo la llama PUT /api/admin/usuarios/:id, que exige rol admin.
+ * Solo la llama la mutación cambiarRol, que exige rol ADMIN.
  */
 export async function actualizar(
   id: number | string,
@@ -81,15 +81,6 @@ export async function actualizar(
   const { rows } = await db.query<UsuarioPublico>(
     `UPDATE usuarios SET ${campos.join(', ')} WHERE id = $${i} RETURNING id, username, rol, nombre, creado_en`,
     valores
-  );
-  return rows[0] || null;
-}
-
-/** Cambia la contraseña de un usuario (se guarda su hash). */
-export async function cambiarPassword(id: number, nuevaPassword: string): Promise<UsuarioPublico | null> {
-  const { rows } = await db.query<UsuarioPublico>(
-    `UPDATE usuarios SET password = $1 WHERE id = $2 RETURNING id, username, rol, nombre, creado_en`,
-    [await hashear(nuevaPassword), id]
   );
   return rows[0] || null;
 }

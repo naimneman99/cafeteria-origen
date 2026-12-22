@@ -20,6 +20,8 @@
     "tests/**/*.ts",
     "scripts/**/*.ts",
     "codegen.ts",
+    "e2e/**/*.ts",
+    "playwright.config.ts",
     "vitest*.ts"
   ],
   "exclude": [
