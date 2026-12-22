@@ -18,7 +18,7 @@ const esquemaIdUsuario = z
   .transform((v) => Number(v))
   .refine((n) => n >= 1 && n <= 2_147_483_647, 'El identificador de usuario está fuera de rango.');
 
-const esquemaCambiarRol = z.object({
+export const esquemaCambiarRol = z.object({
   usuarioId: esquemaIdUsuario,
   rol: z.nativeEnum(Rol),
 });
@@ -61,7 +61,7 @@ const esquemaRangoFechas = z
     'La fecha inicial no puede ser posterior a la fecha final.'
   );
 
-const esquemaHost = z.object({
+export const esquemaHost = z.object({
   host: z
     .string({ required_error: 'El host es obligatorio.' })
     .trim()

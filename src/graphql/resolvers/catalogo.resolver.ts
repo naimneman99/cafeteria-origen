@@ -16,7 +16,7 @@ const esquemaIdPositivo = z
   .transform((v) => Number(v))
   .refine((n) => n >= 1 && n <= 2_147_483_647, 'El identificador está fuera de rango.');
 
-const esquemaFiltro = z
+export const esquemaFiltro = z
   .object({
     tipo: z.nativeEnum(TipoProducto).nullable().optional(),
     origen: z.string().trim().max(40, 'El origen es demasiado largo.').nullable().optional(),

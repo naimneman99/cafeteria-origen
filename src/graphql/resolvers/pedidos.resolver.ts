@@ -31,7 +31,7 @@ const esquemaItemInput = z.object({
     .max(20, 'La cantidad debe estar entre 1 y 20'),
 });
 
-const esquemaNuevoPedido = z.object({
+export const esquemaNuevoPedido = z.object({
   mesaId: z
     .number()
     .int('El número de mesa debe ser entero.')

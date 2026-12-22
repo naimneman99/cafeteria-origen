@@ -15,7 +15,7 @@ import {
   verificarCupoIntentoLogin,
 } from '../seguridad-abuso';
 
-const esquemaLogin = z.object({
+export const esquemaLogin = z.object({
   usuario: z
     .string({ required_error: 'Falta usuario o contraseña.' })
     .trim()
